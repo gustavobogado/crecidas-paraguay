@@ -32,8 +32,17 @@ small,.dim{color:var(--dim)}
 #hits button{width:100%;border:0;text-align:left;background:none;display:block;font-weight:500;padding:8px 10px;line-height:1.3}
 #hits button:hover{background:var(--line)}#hits small{display:block;font-size:13px}
 #hits p{margin:10px;color:var(--dim)}
-#ovbar{position:absolute;z-index:500;left:10px;bottom:28px;background:var(--bg);border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 1px 8px #0004;max-width:calc(100% - 20px)}
-#ovbar i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 8px;vertical-align:-1px}
+#layer{position:absolute;z-index:500;left:10px;right:10px;bottom:22px;max-width:440px;background:var(--bg);border-radius:14px;padding:8px 10px 10px;box-shadow:0 2px 14px #0005}
+#layer>small{display:block;font-size:12px;font-weight:600;margin:0 2px 4px}
+#layer .seg{margin:0}#layer .seg button{min-height:38px;font-size:14px;padding:0 8px}
+#ctl{margin-top:8px}#hint{margin:6px 2px 0;font-size:13px;line-height:1.35;color:var(--dim)}#hint b{color:var(--ink);font-weight:600}#lv{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#lv label{font-size:14px;font-weight:600}#lv output{font:800 20px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#layer .chips button{min-height:38px}
+#ovbar{font-size:13px;margin-top:6px;line-height:1.3}
+#ovbar i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 0;vertical-align:-1px}#ovbar i+i,#ovkey i:nth-of-type(2){margin-left:10px}
+.leaflet-top.leaflet-left{margin-top:62px}
+#layer .chips button{font-size:12px}#layer .chips b{font-size:14px}
+@media(max-width:859px){.leaflet-top.leaflet-right{margin-top:62px}
+  body.det #layer>small,body.det #layer .chips{display:none}body.det #layer{padding-top:8px}}
 .ov{position:absolute;left:0;top:0;pointer-events:none;image-rendering:auto}
 .leaflet-control-attribution{font-size:11px}
 .pin{width:30px;height:40px}.pin svg{display:block;filter:drop-shadow(0 2px 3px #0007)}
@@ -41,13 +50,21 @@ small,.dim{color:var(--dim)}
 <main id="stage">
   <div id="map" aria-label="Mapa de Paraguay. Tocá para analizar un lugar."></div>
   <div id="find"><div class="bar"><input id="q" type="search" autocomplete="off" placeholder="Ciudad, barrio, calle o coordenadas" aria-label="Buscar lugar"><button id="gps">GPS</button></div><ul id="hits" hidden></ul></div>
-  <div id="ovbar" hidden><span id="ovmsg"></span><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
+  <div id="layer"><small>Simular agua en el mapa</small>
+    <div class="seg" id="modes" role="group" aria-label="Capa de agua"><button data-m="asu">Río Asunción</button><button data-m="cauce">Cauces</button><button data-m="lago">Lago</button><button data-m="off" aria-pressed="true">No simular</button></div>
+    <p id="hint">Pinta en el mapa hasta dónde llegaría el agua. <b>Río Asunción</b>: según el nivel del río Paraguay en el puerto. <b>Cauces</b>: si suben los ríos y arroyos cercanos. <b>Lago</b>: si sube un lago.</p>
+    <div id="ctl" hidden><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div></div>
+    <div id="ovbar" hidden><span id="ovmsg"></span><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
+  </div>
 </main>
 
 <style>
-#panel{background:var(--bg);max-height:58dvh;overflow:auto;border-top:1px solid var(--line)}
+#panel{background:var(--bg);max-height:55dvh;overflow:auto;border-top:1px solid var(--line)}
 #say{background:var(--deep);color:#fff;padding:12px 16px 14px}
-#say small{color:#bcd3e2;font-size:13px;display:block;margin-bottom:2px}
+#say .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+#say small{color:#bcd3e2;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#more{min-height:34px;padding:0 12px;font-size:13px;background:none;color:#fff;border-color:#ffffff66;flex:none}
+@media(max-width:859px){#panel.min>:not(#say){display:none}}
 #say h2{font-size:clamp(22px,6vw,28px);font-weight:800}
 #say p{margin:6px 0 0;font-size:15px;line-height:1.35}
 #say[data-s="2"]{background:#8a5d00}#say[data-s="3"]{background:#b5371a}#say[data-s="4"]{background:var(--s4)}
@@ -66,8 +83,11 @@ svg.ch{display:block;width:100%;height:170px}svg.ch text{font:12px Inter,sans-se
 .rain div{flex:1;background:#3d8fd1;border-radius:2px 2px 0 0;min-height:1px;position:relative}
 .rainx{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:2px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.seg button{flex:1 1 auto;padding:0 10px;font-size:14px}
-#lv{display:flex;justify-content:space-between;align-items:baseline}#lv output{font:800 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;height:36px;accent-color:var(--deep);touch-action:pan-y}
+input[type=range]{width:100%;height:40px;margin:2px 0;-webkit-appearance:none;appearance:none;background:none;touch-action:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--deep);border:3px solid #fff;box-shadow:0 1px 5px #0006}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--deep);border:3px solid #fff;box-shadow:0 1px 5px #0006}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1 1 0;font-size:13px;line-height:1.15;padding:4px 6px}.chips b{display:block;font-size:15px}
 .rows{list-style:none;margin:0;padding:0}
 .rows li{border-bottom:1px solid var(--line)}
@@ -78,21 +98,17 @@ input[type=range]{width:100%;height:36px;accent-color:var(--deep);touch-action:p
 .warn{background:light-dark(#fff1ec,#3a1a12);border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:14px;margin:0 0 12px}
 details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;font-weight:600}details p{margin:6px 0}
 #acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#acts button{flex:1 1 auto}
-@media(min-width:860px){body{flex-direction:row-reverse}#panel{width:420px;max-height:none;border-top:0;border-right:1px solid var(--line)}#say{padding:20px 22px}.in{padding:16px 22px 22px}#tabs{padding:12px 22px}}
+@media(min-width:860px){body{flex-direction:row-reverse}#panel{width:420px;max-height:none;border-top:0;border-right:1px solid var(--line)}#say{padding:20px 22px}.in{padding:16px 22px 22px}#tabs{padding:12px 22px}#more{display:none}}
 </style>
 <section id="panel">
-  <div id="say" aria-live="polite"><small>Crecidas Paraguay · pronóstico preventivo</small><h2 id="h">Marcá un lugar</h2><p id="t">Tocá el mapa o buscá una ciudad, barrio o calle. Te digo a qué altura está, qué cauce tiene cerca y qué pronostican el caudal y la lluvia.</p></div>
+  <div id="say"><div class="top"><small>Crecidas Paraguay · pronóstico preventivo</small><button id="more" aria-expanded="true" aria-controls="panel">Ocultar</button></div><div aria-live="polite"><h2 id="h">Marcá un lugar</h2><p id="t">Tocá el mapa o buscá una ciudad, barrio o calle. Te digo a qué altura está, qué cauce tiene cerca y qué pronostican el caudal y la lluvia.</p></div></div>
   <div id="tabs" role="tablist"><button id="tb-lugar" aria-pressed="true">Lugar</button><button id="tb-rios" aria-pressed="false">Ríos</button><button id="tb-lagos" aria-pressed="false">Lagos</button></div>
 
   <div class="in" id="pg-lugar">
     <div class="sec" id="lg-facts" hidden><dl class="facts" id="facts"></dl><div id="acts"><button id="share">Copiar link</button><button id="copy">Copiar resumen</button></div></div>
     <div class="sec" id="lg-q" hidden><h3 id="qh">Caudal pronosticado en la zona</h3><svg class="ch" id="qch" role="img" aria-label="Caudal diario, últimos 30 días y pronóstico a 45 días"></svg><p class="note" id="qn"></p></div>
     <div class="sec" id="lg-rain" hidden><h3 id="rh">Lluvia pronosticada</h3><div class="rain" id="rain"></div><div class="rainx" id="rainx"></div><p class="note">Milímetros por día, próximos 16 días (modelo de Open-Meteo).</p></div>
-    <div class="sec">
-      <h3>Capa de agua en el mapa</h3>
-      <div class="seg" id="modes"><button data-m="asu">Río en Asunción</button><button data-m="cauce">Cauces cercanos</button><button data-m="lago">Lago</button><button data-m="off" aria-pressed="true">Apagada</button></div>
-      <div id="ctl" hidden><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div><p class="note" id="ctln"></p></div>
-    </div>
+    <div class="sec"><h3>Capa de agua en el mapa</h3><p class="note" id="ctln" style="margin:0"></p></div>
     <div class="warn"><b>Estimación, no es oficial.</b> Si las autoridades piden evacuar, salí. Emergencias: 911. Seguí a la <a href="https://www.meteorologia.gov.py/" target="_blank" rel="noopener">DMH</a> y a la <a href="https://www.sen.gov.py/" target="_blank" rel="noopener">SEN</a>.</div>
     <details><summary>Cómo se calcula y qué tan confiable es</summary>
       <p><b>Terreno.</b> Relieve satelital (Terrain Tiles de AWS, base SRTM de ~30 m). Mide techos y árboles, por eso se usa el punto más bajo a unos 100 m del pin.</p>
@@ -191,7 +207,7 @@ const base={
  'Calles':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
  'Topográfico':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,subdomains:'abc',attribution:'© OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA)'}),
  'Satélite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'© Esri, Maxar'})};
-base['Calles'].addTo(map);L.control.layers(base,null,{position:'topright'}).addTo(map);L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+base['Calles'].addTo(map);L.control.layers(base,null,{position:'topright'}).addTo(map);L.control.scale({imperial:false,position:matchMedia('(min-width:860px)').matches?'bottomright':'topleft'}).addTo(map);
 if(matchMedia('(min-width:860px)').matches)L.control.zoom({position:'topright'}).addTo(map);
 map.attributionControl.setPrefix(false);
 const box=L.rectangle([[BOX.s,BOX.w],[BOX.n,BOX.e]],{color:'#0f1c24',weight:1.5,dashArray:'3 6',fill:false,interactive:false});
@@ -207,6 +223,8 @@ try{const s=JSON.parse(localStorage.getItem('crec-cfg')||'{}');if(s.asuLv)asuLv=
 const ovC=L.DomUtil.create('canvas','ov');
 map.getPanes().overlayPane.appendChild(ovC);
 map.on('zoomstart',()=>ovC.style.opacity=0);
+new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'));
+map.on('resize',()=>{clearTimeout(ovT);ovT=setTimeout(overlay,200)});
 map.on('moveend',()=>{clearTimeout(ovT);ovT=setTimeout(overlay,mode==='cauce'?700:150)});
 function ovMsg(s,key){$('ovbar').hidden=!s&&!key;$('ovmsg').textContent=s||'';$('ovkey').hidden=!key}
 function minF(E,W,H,r){if(!r)return E;const T=new Float32Array(E.length),O=new Float32Array(E.length);
@@ -257,8 +275,9 @@ const MODES={
  lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['+0,5 m',.5],['+1 m',1],['+2 m',2]],n:''}};
 function setMode(m){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
   if(m==='asu'){map.hasLayer(box)||box.addTo(map)}else box.remove();
-  const c=MODES[m];$('ctl').hidden=!c;if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en la pestaña Lagos.'):c.n}
+  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en la pestaña Lagos.'):c.n}
   if(m==='asu'&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
+  if(c&&mob())fold(true);
   overlay();if(last)verdict()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 let rt=0;$('r').oninput=()=>{const c=MODES[mode];c.set(+$('r').value);$('o').textContent=c.fmt(c.get());clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({asuLv,cauceX}))}catch{}};
@@ -346,6 +365,11 @@ function pick(i){const h=H[i];if(!h)return;$('hits').hidden=true;$('q').blur();g
 $('q').oninput=()=>{clearTimeout(qtm);qtm=setTimeout(search,700)};
 $('q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(qtm);H.length&&!$('hits').hidden?pick(0):search()}if(e.key==='Escape')$('hits').hidden=true};
 $('gps').onclick=()=>{if(!navigator.geolocation){$('gps').textContent='Sin GPS';return}$('gps').textContent='…';navigator.geolocation.getCurrentPosition(p=>{$('gps').textContent='GPS';goTo(p.coords.latitude,p.coords.longitude,'Tu ubicación',16)},()=>{$('gps').textContent='Sin GPS';setTimeout(()=>$('gps').textContent='GPS',2500)},{enableHighAccuracy:true,timeout:15000})};
+
+/* ===== panel plegable en celular ===== */
+const mob=()=>!matchMedia('(min-width:860px)').matches;
+function fold(f){$('panel').classList.toggle('min',f);document.body.classList.toggle('det',!f);$('more').textContent=f?'Ver detalle':'Ocultar';$('more').setAttribute('aria-expanded',!f)}
+$('more').onclick=()=>fold(!$('panel').classList.contains('min'));fold(false);
 
 /* ===== pestañas ===== */
 function tab(n){for(const k of['lugar','rios','lagos']){$('pg-'+k).hidden=k!==n;$('tb-'+k).setAttribute('aria-pressed',k===n)}if(n==='rios')rios();$('panel').scrollTop=0}
