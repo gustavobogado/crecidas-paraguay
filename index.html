@@ -34,7 +34,9 @@ small,.dim{color:var(--dim)}
 #hits p{margin:10px;color:var(--dim)}
 #layer{position:absolute;z-index:500;left:10px;right:10px;bottom:22px;max-width:440px;background:var(--bg);border-radius:14px;padding:8px 10px 10px;box-shadow:0 2px 14px #0005}
 #layer .lt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 2px 6px}#layer .lt b{font:800 16px "Inter Tight",sans-serif}#layer .lt small{font-size:12px}
-#layer .seg{margin:0}#layer .seg button{min-height:46px;font-size:14px;padding:3px 6px;line-height:1.15}#layer .seg small{display:block;font-size:11px;font-weight:500;color:inherit;opacity:.75}
+#layer .seg{margin:0;gap:4px;padding:4px;border-radius:12px;background:light-dark(#e3effa,#16324a);flex-wrap:nowrap}#layer .seg button{flex:1 1 0;min-height:46px;font-size:14px;padding:3px 6px;line-height:1.15;border:0;border-radius:9px;background:none}#layer .seg button[aria-pressed=true]{background:#1e78c8;color:#fff;box-shadow:0 1px 4px #0003}#layer .seg small{display:block;font-size:11px;font-weight:500;color:inherit;opacity:.8}
+#layer .lt b::before{content:"";display:inline-block;width:11px;height:15px;margin-right:6px;vertical-align:-1px;background:#1e78c8;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;clip-path:polygon(50% 0,100% 62%,90% 88%,50% 100%,10% 88%,0 62%)}
+#lk{width:100%;height:44px;margin:4px 0 2px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
 #ctl{margin-top:8px}#hint{margin:6px 2px 0;font-size:13px;line-height:1.35;color:var(--dim)}#hint b{color:var(--ink);font-weight:600}#lv{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#lv label{font-size:14px;font-weight:600}#lv output{font:800 20px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #layer .chips button{min-height:38px}
 #ovbar{font-size:13px;margin-top:6px;line-height:1.3}
@@ -53,7 +55,7 @@ small,.dim{color:var(--dim)}
   <div id="layer"><div class="lt"><b>Simulador de crecidas</b><small id="lsub"></small></div>
     <div class="seg" id="modes" role="group" aria-label="Qué agua simular"><button data-m="cauce">Ríos y arroyos<small>todo el país</small></button><button data-m="asu">Río Paraguay<small>en Asunción</small></button><button data-m="lago">Lagos<small>Ypacaraí, Ypoá…</small></button></div>
     <p id="hint">Pinta en el mapa hasta dónde llegaría el agua. <b>Ríos y arroyos</b>: si suben los cauces cercanos, en cualquier lugar del país. <b>Río Paraguay</b>: según el nivel en el puerto de Asunción. <b>Lagos</b>: si sube un lago.</p>
-    <div id="ctl" hidden><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div></div>
+    <div id="ctl" hidden><select id="lk" aria-label="Lago" hidden></select><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div></div>
     <div id="ovbar" hidden><span id="ovmsg"></span><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
   </div>
 </main>
@@ -68,8 +70,9 @@ small,.dim{color:var(--dim)}
 #say h2{font-size:clamp(22px,6vw,28px);font-weight:800}
 #say p{margin:6px 0 0;font-size:15px;line-height:1.35}
 #say[data-s="2"]{background:#8a5d00}#say[data-s="3"]{background:#b5371a}#say[data-s="4"]{background:var(--s4)}
-#tabs{display:flex;gap:6px;padding:10px 16px 0;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line);padding-bottom:10px}
-#tabs button{flex:1}
+#tabs{display:flex;padding:0 16px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+#tabs button,#tabs button[aria-pressed=true]{flex:1;border:0;border-radius:0;background:none;color:var(--dim);border-bottom:3px solid transparent;min-height:48px;margin-bottom:-1px}
+#tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--deep)}
 .in{padding:12px 16px 18px}
 .sec{margin:0 0 16px}
 .sec h3{font-size:17px;margin-bottom:6px}
@@ -98,11 +101,11 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .warn{background:light-dark(#fff1ec,#3a1a12);border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:14px;margin:0 0 12px}
 details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;font-weight:600}details p{margin:6px 0}
 #acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#acts button{flex:1 1 auto}
-@media(min-width:860px){body{flex-direction:row-reverse}#panel{width:420px;max-height:none;border-top:0;border-right:1px solid var(--line)}#say{padding:20px 22px}.in{padding:16px 22px 22px}#tabs{padding:12px 22px}#more{display:none}}
+@media(min-width:860px){body{flex-direction:row-reverse}#panel{width:420px;max-height:none;border-top:0;border-right:1px solid var(--line)}#say{padding:20px 22px}.in{padding:16px 22px 22px}#tabs{padding:0 22px}#more{display:none}}
 </style>
 <section id="panel">
   <div id="say"><div class="top"><small>Crecidas Paraguay · pronóstico preventivo</small><button id="more" aria-expanded="true" aria-controls="panel">Ocultar</button></div><div aria-live="polite"><h2 id="h">Marcá un lugar</h2><p id="t">Tocá el mapa o buscá una ciudad, barrio o calle. Te digo a qué altura está, qué cauce tiene cerca y qué pronostican el caudal y la lluvia.</p></div></div>
-  <div id="tabs" role="tablist"><button id="tb-lugar" aria-pressed="true">Lugar</button><button id="tb-rios" aria-pressed="false">Ríos</button><button id="tb-lagos" aria-pressed="false">Lagos</button></div>
+  <div id="tabs" role="tablist"><button id="tb-lugar" aria-pressed="true">Este lugar</button><button id="tb-rios" aria-pressed="false">Ríos hoy</button></div>
 
   <div class="in" id="pg-lugar">
     <div class="sec" id="lg-facts" hidden><dl class="facts" id="facts"></dl><div id="acts"><button id="share">Copiar link</button><button id="copy">Copiar resumen</button></div></div>
@@ -126,9 +129,6 @@ details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;fo
       <ul class="rows" id="rios"></ul><p class="note" id="riosn">Cargando pronósticos…</p></div>
   </div>
 
-  <div class="in" id="pg-lagos" hidden>
-    <div class="sec"><h3>Lagos y embalses</h3><p class="note" style="margin:0 0 8px">Tocá uno para ver la lluvia que se espera en la zona y simular cuánto puede subir.</p><ul class="rows" id="lagos"></ul></div>
-  </div>
   <p class="note" style="padding:0 16px 16px">Fuentes: niveles DMH e INA (Argentina) vía prensa; caudal GloFAS © Copernicus vía Open-Meteo; lluvia Open-Meteo; terreno AWS Terrain Tiles; ríos, lagos y búsqueda © OpenStreetMap.</p>
 </section>
 
@@ -250,7 +250,7 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
   const Hh=new Float32Array(W*H).fill(NaN);
   if(mode==='asu'){const w=ZERO+asuLv;let any=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(LA[y]<=BOX.n&&LA[y]>=BOX.s&&LO[x]>=BOX.w&&LO[x]<=BOX.e){Hh[y*W+x]=M[y*W+x]-w;any=1}
     if(!any){ovC.width=ovC.height=1;ovMsg('El nivel del río Paraguay solo se puede simular en el recuadro de Asunción. Para otras zonas usá Ríos y arroyos.');return}}
-  else if(mode==='lago'){if(!lake){ovMsg('Elegí un lago de la lista.');return}const w=lake.s+lagoD,k=Math.cos(lake.la/R2D);
+  else if(mode==='lago'){if(!lake){ovMsg('Elegí un lago arriba de la barra.');return}const w=lake.s+lagoD,k=Math.cos(lake.la/R2D);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(LA[y]-lake.la,(LO[x]-lake.lo)*k)*111320;if(d<15000)Hh[y*W+x]=M[y*W+x]-w}}
   else{const b=map.getBounds(),q=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()],pad=.25*(q[2]-q[0]);
     let F;if(osmCache&&osmCache.b[0]<=q[0]&&osmCache.b[1]<=q[1]&&osmCache.b[2]>=q[2]&&osmCache.b[3]>=q[3])F=osmCache.F;
@@ -272,13 +272,13 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
 const MODES={
  asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:ASU_LEVELS,n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto.'},
  cauce:{l:'Subida del agua sobre el cauce',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Pinta lo que queda a esa altura o menos sobre el río, arroyo o canal más cercano (hasta 1,5 km). Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
- lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['+0,5 m',.5],['+1 m',1],['+2 m',2]],n:''}};
+ lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',.5],['Fuerte',1],['Extrema',2]],n:''}};
 function setMode(m){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
   if(m==='asu'){map.hasLayer(box)||box.addTo(map)}else box.remove();
-  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;$('lsub').textContent=c?'Mové la barra para subir el agua':'Elegí qué agua simular';if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en la pestaña Lagos.'):c.n}
+  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;$('lsub').textContent=c?'Mové la barra para subir el agua':'Elegí qué agua simular';if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
   if(m==='asu'&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
   if(c&&mob())fold(true);
-  if(m==='lago'&&!lake){fold(false);tab('lagos')}
+  $('lk').hidden=m!=='lago';
   overlay();if(last)verdict()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m===mode?'off':b.dataset.m)};
 let rt=0;$('r').oninput=()=>{const c=MODES[mode];c.set(+$('r').value);$('o').textContent=c.fmt(c.get());clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({asuLv,cauceX}))}catch{}};
@@ -373,8 +373,8 @@ function fold(f){$('panel').classList.toggle('min',f);document.body.classList.to
 $('more').onclick=()=>fold(!$('panel').classList.contains('min'));fold(false);
 
 /* ===== pestañas ===== */
-function tab(n){for(const k of['lugar','rios','lagos']){$('pg-'+k).hidden=k!==n;$('tb-'+k).setAttribute('aria-pressed',k===n)}if(n==='rios')rios();$('panel').scrollTop=0}
-for(const k of['lugar','rios','lagos'])$('tb-'+k).onclick=()=>tab(k);
+function tab(n){for(const k of['lugar','rios']){$('pg-'+k).hidden=k!==n;$('tb-'+k).setAttribute('aria-pressed',k===n)}if(n==='rios')rios();$('panel').scrollTop=0}
+for(const k of['lugar','rios'])$('tb-'+k).onclick=()=>tab(k);
 
 /* ===== ríos ===== */
 let RF=null;$('obsd').textContent=OBS;
@@ -384,9 +384,9 @@ $('rios').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=ST
 let rload=null;function rios(){riosList();if(rload)return;rload=flood(ST.map(s=>[s.la,s.lo])).then(r=>{RF=r;riosList();stDots(r.map(f=>f.s));const up=r.filter(f=>f.s>=3).length;$('riosn').textContent=`${up} de ${ST.length} puntos con caudal muy alto o récord en los próximos 45 días. Caudal: modelo GloFAS, no es el nivel de la regla.`}).catch(()=>{rload=null;$('riosn').textContent='No respondió el servicio de caudales. Tocá la pestaña de nuevo en un rato.'})}
 
 /* ===== lagos ===== */
-$('lagos').innerHTML=LK.map((l,i)=>`<li><button data-i="${i}"><span><b>${esc(l.n)}</b><small id="lk${i}">${l.reg?'Nivel regulado por la represa':'Tocá para ver lluvia y simular'}</small></span><span class="dim" style="text-align:right">Ver</span></button></li>`).join('');
-$('lagos').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,l=LK[i];map.setView([l.la,l.lo],12);
-  try{const[z]=await elevPts([[l.la,l.lo]],12);lake={...l,s:z};setMode('lago');tab('lugar');goTo(l.la,l.lo,l.n,12)}catch{$('lk'+i).textContent='No cargó el relieve. Probá de nuevo.'}};
+$('lk').innerHTML='<option value="">Elegí un lago…</option>'+LK.map((l,i)=>`<option value="${i}">${esc(l.n)}${l.reg?' (regulado por represa)':''}</option>`).join('');
+$('lk').onchange=async()=>{const v=$('lk').value;if(v==='')return;const l=LK[+v];map.setView([l.la,l.lo],12);
+  try{const[z]=await elevPts([[l.la,l.lo]],12);lake={...l,s:z};setMode('lago');goTo(l.la,l.lo,l.n,12)}catch{ovMsg('No cargó el relieve. Probá de nuevo.')}};
 
 /* ===== inicio ===== */
 const hs=location.hash.slice(1).split(',').map(Number);
