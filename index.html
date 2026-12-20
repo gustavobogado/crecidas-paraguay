@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crecidas Paraguay</title>
+<meta name="description" content="Mapa preventivo de crecidas de Paraguay: altura del terreno, distancia y altura sobre el cauce más cercano, pronóstico de caudal a 45 días de ríos y arroyos, lluvia a 16 días, nivel del río Paraguay en Asunción y simulación de lagos.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1a22);--ink:light-dark(#0f1c24,#e8f0f4);--dim:light-dark(#56656e,#9fb0ba);--line:light-dark(#dfe6ea,#24343e);--deep:#0b3d5c;--acc:#ff6f59;--s1:#6b7b84;--s2:#d99a0b;--s3:#e4572e;--s4:#a1122d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.08}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-weight:600}
+button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+a{color:inherit;text-underline-offset:3px}
+small,.dim{color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#stage{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;z-index:0;background:#dfe6ea}
+#find{position:absolute;z-index:500;left:10px;right:10px;top:10px;max-width:440px}
+#find .bar{display:flex;gap:8px}
+#q{flex:1;height:48px;border:0;border-radius:12px;background:var(--bg);padding:0 14px;box-shadow:0 2px 12px #0005;font-size:16px}
+#gps{height:48px;border:0;box-shadow:0 2px 12px #0005;border-radius:12px}
+#hits{list-style:none;margin:6px 0 0;padding:4px;background:var(--bg);border-radius:12px;box-shadow:0 6px 24px #0006;max-height:45dvh;overflow:auto}
+#hits button{width:100%;border:0;text-align:left;background:none;display:block;font-weight:500;padding:8px 10px;line-height:1.3}
+#hits button:hover{background:var(--line)}#hits small{display:block;font-size:13px}
+#hits p{margin:10px;color:var(--dim)}
+#ovbar{position:absolute;z-index:500;left:10px;bottom:28px;background:var(--bg);border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 1px 8px #0004;max-width:calc(100% - 20px)}
+#ovbar i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 8px;vertical-align:-1px}
+.ov{position:absolute;left:0;top:0;pointer-events:none;image-rendering:auto}
+.leaflet-control-attribution{font-size:11px}
+.pin{width:30px;height:40px}.pin svg{display:block;filter:drop-shadow(0 2px 3px #0007)}
+</style>
+<main id="stage">
+  <div id="map" aria-label="Mapa de Paraguay. Tocá para analizar un lugar."></div>
+  <div id="find"><div class="bar"><input id="q" type="search" autocomplete="off" placeholder="Ciudad, barrio, calle o coordenadas" aria-label="Buscar lugar"><button id="gps">GPS</button></div><ul id="hits" hidden></ul></div>
+  <div id="ovbar" hidden><span id="ovmsg"></span><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
+</main>
+
+<style>
+#panel{background:var(--bg);max-height:58dvh;overflow:auto;border-top:1px solid var(--line)}
+#say{background:var(--deep);color:#fff;padding:12px 16px 14px}
+#say small{color:#bcd3e2;font-size:13px;display:block;margin-bottom:2px}
+#say h2{font-size:clamp(22px,6vw,28px);font-weight:800}
+#say p{margin:6px 0 0;font-size:15px;line-height:1.35}
+#say[data-s="2"]{background:#8a5d00}#say[data-s="3"]{background:#b5371a}#say[data-s="4"]{background:var(--s4)}
+#tabs{display:flex;gap:6px;padding:10px 16px 0;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line);padding-bottom:10px}
+#tabs button{flex:1}
+.in{padding:12px 16px 18px}
+.sec{margin:0 0 16px}
+.sec h3{font-size:17px;margin-bottom:6px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.facts div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.facts dt{font-size:13px;color:var(--dim)}.facts dd{margin:0;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;color:#fff;font-size:13px;font-weight:700;vertical-align:1px}
+.b1{background:var(--s1)}.b2{background:var(--s2)}.b3{background:var(--s3)}.b4{background:var(--s4)}
+svg.ch{display:block;width:100%;height:170px}svg.ch text{font:12px Inter,sans-serif;fill:var(--dim)}
+.rain{display:flex;align-items:flex-end;gap:2px;height:80px;border-bottom:1px solid var(--line)}
+.rain div{flex:1;background:#3d8fd1;border-radius:2px 2px 0 0;min-height:1px;position:relative}
+.rainx{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.seg button{flex:1 1 auto;padding:0 10px;font-size:14px}
+#lv{display:flex;justify-content:space-between;align-items:baseline}#lv output{font:800 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--deep);touch-action:pan-y}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1 1 0;font-size:13px;line-height:1.15;padding:4px 6px}.chips b{display:block;font-size:15px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-bottom:1px solid var(--line)}
+.rows button{width:100%;border:0;border-radius:0;background:none;display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;text-align:left;padding:8px 0;font-weight:500;min-height:56px}
+.rows b{display:block;font-weight:700}.rows small{display:block;font-size:13px;line-height:1.3}
+.rows svg{width:110px;height:36px;display:block}
+.note{font-size:14px;color:var(--dim);margin:8px 0 0}
+.warn{background:light-dark(#fff1ec,#3a1a12);border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:14px;margin:0 0 12px}
+details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;font-weight:600}details p{margin:6px 0}
+#acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#acts button{flex:1 1 auto}
+@media(min-width:860px){body{flex-direction:row-reverse}#panel{width:420px;max-height:none;border-top:0;border-right:1px solid var(--line)}#say{padding:20px 22px}.in{padding:16px 22px 22px}#tabs{padding:12px 22px}}
+</style>
+<section id="panel">
+  <div id="say" aria-live="polite"><small>Crecidas Paraguay · pronóstico preventivo</small><h2 id="h">Marcá un lugar</h2><p id="t">Tocá el mapa o buscá una ciudad, barrio o calle. Te digo a qué altura está, qué cauce tiene cerca y qué pronostican el caudal y la lluvia.</p></div>
+  <div id="tabs" role="tablist"><button id="tb-lugar" aria-pressed="true">Lugar</button><button id="tb-rios" aria-pressed="false">Ríos</button><button id="tb-lagos" aria-pressed="false">Lagos</button></div>
+
+  <div class="in" id="pg-lugar">
+    <div class="sec" id="lg-facts" hidden><dl class="facts" id="facts"></dl><div id="acts"><button id="share">Copiar link</button><button id="copy">Copiar resumen</button></div></div>
+    <div class="sec" id="lg-q" hidden><h3 id="qh">Caudal pronosticado en la zona</h3><svg class="ch" id="qch" role="img" aria-label="Caudal diario, últimos 30 días y pronóstico a 45 días"></svg><p class="note" id="qn"></p></div>
+    <div class="sec" id="lg-rain" hidden><h3 id="rh">Lluvia pronosticada</h3><div class="rain" id="rain"></div><div class="rainx" id="rainx"></div><p class="note">Milímetros por día, próximos 16 días (modelo de Open-Meteo).</p></div>
+    <div class="sec">
+      <h3>Capa de agua en el mapa</h3>
+      <div class="seg" id="modes"><button data-m="asu">Río en Asunción</button><button data-m="cauce">Cauces cercanos</button><button data-m="lago">Lago</button><button data-m="off" aria-pressed="true">Apagada</button></div>
+      <div id="ctl" hidden><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div><p class="note" id="ctln"></p></div>
+    </div>
+    <div class="warn"><b>Estimación, no es oficial.</b> Si las autoridades piden evacuar, salí. Emergencias: 911. Seguí a la <a href="https://www.meteorologia.gov.py/" target="_blank" rel="noopener">DMH</a> y a la <a href="https://www.sen.gov.py/" target="_blank" rel="noopener">SEN</a>.</div>
+    <details><summary>Cómo se calcula y qué tan confiable es</summary>
+      <p><b>Terreno.</b> Relieve satelital (Terrain Tiles de AWS, base SRTM de ~30 m). Mide techos y árboles, por eso se usa el punto más bajo a unos 100 m del pin.</p>
+      <p><b>Altura sobre el cauce.</b> Se busca en OpenStreetMap el río, arroyo, canal o lago más cercano y se compara tu terreno con el punto más bajo de ese cauce. Arroyos que no están en OpenStreetMap no se ven.</p>
+      <p><b>Caudal.</b> Modelo GloFAS (Copernicus) por Open-Meteo, en celdas de unos 5 km: muestra el río principal de la zona, no un arroyo chico. "Alto" es más que el 90 % de los días desde 2000, "Muy alto" más que el 98 %.</p>
+      <p><b>Río en Asunción.</b> Cero de la regla del puerto a 54,04 m sobre el nivel del mar (CEMIT-UNA). Vale solo en el recuadro punteado.</p>
+      <p><b>Lagos.</b> Se toma la altura del agua del satélite y se la sube lo que elijas, en un radio de 15 km. Itaipú, Yacyretá y Acaray los regulan las represas.</p>
+      <p><b>No incluye</b> desagües que devuelven agua, muros, bombas, obras nuevas ni el efecto de la lluvia intensa en calles.</p>
+    </details>
+  </div>
+
+  <div class="in" id="pg-rios" hidden>
+    <div class="sec"><h3>Cómo vienen los ríos</h3><p class="note" style="margin:0 0 6px">Nivel: último dato oficial cargado (<span id="obsd"></span>). Gráfico: caudal de 30 días atrás a 45 adelante; la línea marca hoy. Color: lo más alto que pronostica.</p>
+      <p class="note" style="margin:0 0 8px"><span class="badge b1">Normal</span> <span class="badge b2">Alto</span> <span class="badge b3">Muy alto</span> <span class="badge b4">Récord</span></p>
+      <ul class="rows" id="rios"></ul><p class="note" id="riosn">Cargando pronósticos…</p></div>
+  </div>
+
+  <div class="in" id="pg-lagos" hidden>
+    <div class="sec"><h3>Lagos y embalses</h3><p class="note" style="margin:0 0 8px">Tocá uno para ver la lluvia que se espera en la zona y simular cuánto puede subir.</p><ul class="rows" id="lagos"></ul></div>
+  </div>
+  <p class="note" style="padding:0 16px 16px">Fuentes: niveles DMH e INA (Argentina) vía prensa; caudal GloFAS © Copernicus vía Open-Meteo; lluvia Open-Meteo; terreno AWS Terrain Tiles; ríos, lagos y búsqueda © OpenStreetMap.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>{
+/* ===== datos oficiales: actualizar cuando la DMH publique ===== */
+const OBS='20 dic 2026';
+const ST=[
+ {n:'Bahía Negra',r:'Río Paraguay',la:-20.23,lo:-58.17},
+ {n:'Fuerte Olimpo',r:'Río Paraguay',la:-21.04,lo:-57.87},
+ {n:'Vallemí',r:'Río Paraguay',la:-22.15,lo:-57.95,v:7.70,d:'19 dic',x:'Nivel de desastre'},
+ {n:'Concepción',r:'Río Paraguay',la:-23.41,lo:-57.44,v:8.68,d:'19 dic',x:'Superó su récord'},
+ {n:'Puerto Antequera',r:'Río Paraguay',la:-24.09,lo:-57.21,v:8.21,d:'19 dic',x:'Superó su récord'},
+ {n:'Puerto Rosario',r:'Río Paraguay',la:-24.45,lo:-57.12,v:8.52,d:'19 dic',x:'Superó su récord'},
+ {n:'Asunción',r:'Río Paraguay',la:-25.275,lo:-57.64,v:8.26,d:'20 dic',x:'DMH: ~8,90 m para el 27. Récord 9,01 m (1983)'},
+ {n:'Villeta',r:'Río Paraguay',la:-25.51,lo:-57.58,v:7.96,d:'19 dic',x:'Nivel de desastre'},
+ {n:'Alberdi / Formosa',r:'Río Paraguay',la:-26.18,lo:-58.15,v:8.20,d:'18 dic, Formosa',x:'INA: cerca de evacuación (8,30)'},
+ {n:'Pilar',r:'Río Paraguay',la:-26.86,lo:-58.31,v:7.27,d:'15 dic'},
+ {n:'Humaitá',r:'Río Paraguay',la:-27.07,lo:-58.51},
+ {n:'Ciudad del Este',r:'Río Paraná',la:-25.51,lo:-54.605},
+ {n:'Encarnación',r:'Río Paraná',la:-27.335,lo:-55.87},
+ {n:'Ayolas',r:'Río Paraná',la:-27.39,lo:-56.90},
+ {n:'Corrientes (AR)',r:'Río Paraná',la:-27.46,lo:-58.84,v:7.51,d:'18 dic',x:'INA: sube 7 días más'},
+ {n:'Pozo Hondo',r:'Río Pilcomayo',la:-22.37,lo:-62.53},
+ {n:'Bella Vista Norte',r:'Río Apa',la:-22.13,lo:-56.52},
+ {n:'Belén',r:'Río Ypané',la:-23.47,lo:-57.26},
+ {n:'Arroyos y Esteros',r:'Río Manduvirá',la:-25.06,lo:-57.10},
+ {n:'Villa Florida',r:'Río Tebicuary',la:-26.39,lo:-57.13}
+];
+const LK=[
+ {n:'Lago Ypacaraí',la:-25.30,lo:-57.35},
+ {n:'Lago Ypoá',la:-26.00,lo:-57.47},
+ {n:'Embalse de Itaipú',la:-24.95,lo:-54.45,reg:1},
+ {n:'Lago Acaray',la:-25.46,lo:-54.72,reg:1},
+ {n:'Lago de la República (Encarnación)',la:-27.335,lo:-55.86,reg:1}
+];
+const ASU_LEVELS=[['Hoy 20 dic',8.26],['Para el 27',8.90],['Récord 1983',9.01],['Récord +1 m',10.01]];
+const ZERO=54.04,BOX={n:-25.16,s:-25.39,w:-57.75,e:-57.5};
+
+const $=i=>document.getElementById(i),R2D=180/Math.PI;
+const es=(v,d=1)=>(+v).toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.toLocaleDateString('sv');
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fd=s=>{const[y,m,d]=s.split('-');return +d+' '+MES[m-1]};
+const TODAY=iso(new Date());
+const km=m=>m<1000?Math.round(m)+' m':es(m/1000,m<1e4?1:0)+' km';
+async function J(url,opt){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+
+/* ===== relieve: Terrain Tiles (terrarium) ===== */
+const wpx=(la,lo,z)=>{const s=256*2**z,sn=Math.sin(la/R2D);return[(lo+180)/360*s,(.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s]};
+const wlat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/(256*2**z))))*R2D,wlon=(x,z)=>x/(256*2**z)*360-180;
+const TL=new Map(),TP=new Map();
+function tile(z,x,y){const k=z+'/'+x+'/'+y;if(TP.has(k))return TP.get(k);
+  const p=new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,256,256).data,e=new Float32Array(65536);for(let i=0;i<65536;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;TL.set(k,e);if(TL.size>320){const f=TL.keys().next().value;TL.delete(f);TP.delete(f)}ok(e)};
+    im.onerror=()=>{TP.delete(k);no(Error('relieve'))};im.src=`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`});
+  TP.set(k,p);return p}
+function ensure(z,x0,y0,x1,y1){const a=[],n=2**z;for(let ty=Math.floor(y0/256);ty<=Math.floor(y1/256);ty++)for(let tx=Math.floor(x0/256);tx<=Math.floor(x1/256);tx++)if(tx>=0&&ty>=0&&tx<n&&ty<n)a.push(tile(z,tx,ty));if(a.length>80)throw Error('zona muy grande');return Promise.all(a)}
+function samp(x,y,z){const tx=Math.floor(x/256),ty=Math.floor(y/256),e=TL.get(z+'/'+tx+'/'+ty);if(!e)return NaN;let u=Math.max(0,Math.min(254.999,x-tx*256-.5)),v=Math.max(0,Math.min(254.999,y-ty*256-.5));const i=u|0,j=v|0,a=u-i,b=v-j,k=j*256+i;return(e[k]*(1-a)+e[k+1]*a)*(1-b)+(e[k+256]*(1-a)+e[k+257]*a)*b}
+async function elevPts(pts,z=14){if(!pts.length)return[];const P=pts.map(([la,lo])=>wpx(la,lo,z));let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const[x,y]of P){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}await ensure(z,x0-1,y0-1,x1+1,y1+1);return P.map(([x,y])=>samp(x,y,z))}
+function around(la,lo,r,n){const o=[],dl=r/111320,dn=r/(111320*Math.cos(la/R2D));for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)o.push([la+dl*i/n,lo+dn*j/n]);return o}
+
+/* ===== OpenStreetMap: ríos, arroyos, lagos ===== */
+const OVP='https://overpass-api.de/api/interpreter';
+const WQ=a=>`way${a}["waterway"~"^(river|stream|canal|drain|ditch|riverbank)$"];way${a}["natural"="water"];relation${a}["natural"="water"];`;
+async function osm(filter,bb){const q=`[out:json][timeout:25];(${WQ(filter)});out geom(${bb.join(',')});`;const j=await J(OVP,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+  const F=[];for(const e of j.elements||[]){const t=e.tags||{},poly=t.natural==='water'||t.waterway==='riverbank';const L=e.type==='way'?[e.geometry]:(e.members||[]).filter(m=>m.geometry).map(m=>m.geometry);
+    F.push({name:t.name||'',k:poly?(t.water==='river'||t.waterway==='riverbank'?'río':t.water==='reservoir'?'embalse':t.water==='pond'?'laguna':'lago o laguna'):({river:'río',stream:'arroyo',canal:'canal',drain:'desagüe',ditch:'zanja'}[t.waterway]||'cauce'),poly,L:L.filter(Boolean).map(g=>g.map(p=>[p.lat,p.lon]))})}
+  return F}
+function segDist(la,lo,a,b){const k=Math.cos(la/R2D)*111320,ax=(a[1]-lo)*k,ay=(a[0]-la)*111320,bx=(b[1]-lo)*k,by=(b[0]-la)*111320,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)}
+
+/* ===== mapa ===== */
+const map=L.map('map',{zoomControl:false,minZoom:5,maxZoom:18,maxBounds:[[-31,-66],[-16,-50]],attributionControl:true}).setView([-24.2,-57.5],6);
+const base={
+ 'Calles':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
+ 'Topográfico':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,subdomains:'abc',attribution:'© OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA)'}),
+ 'Satélite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'© Esri, Maxar'})};
+base['Calles'].addTo(map);L.control.layers(base,null,{position:'topright'}).addTo(map);L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+if(matchMedia('(min-width:860px)').matches)L.control.zoom({position:'topright'}).addTo(map);
+map.attributionControl.setPrefix(false);
+const box=L.rectangle([[BOX.s,BOX.w],[BOX.n,BOX.e]],{color:'#0f1c24',weight:1.5,dashArray:'3 6',fill:false,interactive:false});
+const icon=c=>L.divIcon({className:'pin',iconSize:[30,40],iconAnchor:[15,39],html:`<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 39C9 28 2 23 2 14a13 13 0 0 1 26 0c0 9-7 14-13 25z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>`});
+const pin=L.marker([0,0],{icon:icon('#ff6f59'),draggable:true,keyboard:false});
+const stLayer=L.layerGroup().addTo(map);
+function stDots(stat){stLayer.clearLayers();ST.forEach((s,i)=>{const c=['#6b7b84','#6b7b84','#d99a0b','#e4572e','#a1122d'][stat?.[i]||0];L.circleMarker([s.la,s.lo],{radius:6,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).bindTooltip(s.n+(s.v?' · '+es(s.v,2)+' m':'')).on('click',e=>{L.DomEvent.stop(e);goTo(s.la,s.lo,s.n+' ('+s.r+')',13)}).addTo(stLayer)})}
+stDots();
+
+/* ===== capa de agua ===== */
+let mode='off',asuLv=8.26,cauceX=2,lagoD=1,lake=null,ovRun=0,ovT=0,osmCache=null;
+try{const s=JSON.parse(localStorage.getItem('crec-cfg')||'{}');if(s.asuLv)asuLv=s.asuLv;if(s.cauceX!=null)cauceX=s.cauceX}catch{}
+const ovC=L.DomUtil.create('canvas','ov');
+map.getPanes().overlayPane.appendChild(ovC);
+map.on('zoomstart',()=>ovC.style.opacity=0);
+map.on('moveend',()=>{clearTimeout(ovT);ovT=setTimeout(overlay,mode==='cauce'?700:150)});
+function ovMsg(s,key){$('ovbar').hidden=!s&&!key;$('ovmsg').textContent=s||'';$('ovkey').hidden=!key}
+function minF(E,W,H,r){if(!r)return E;const T=new Float32Array(E.length),O=new Float32Array(E.length);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=1/0;for(let k=Math.max(0,x-r);k<=Math.min(W-1,x+r);k++){const v=E[y*W+k];if(v<m)m=v}T[y*W+x]=m}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=1/0;for(let k=Math.max(0,y-r);k<=Math.min(H-1,y+r);k++){const v=T[k*W+x];if(v<m)m=v}O[y*W+x]=m}return O}
+function chamfer(D,S,W,H){const s2=Math.SQRT2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let d=D[i];if(!d)continue;let s=S[i];
+    const t=(j,w)=>{const v=D[j]+w;if(v<d){d=v;s=S[j]}};if(x)t(i-1,1);if(y){t(i-W,1);if(x)t(i-W-1,s2);if(x<W-1)t(i-W+1,s2)}D[i]=d;S[i]=s}
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;let d=D[i];if(!d)continue;let s=S[i];
+    const t=(j,w)=>{const v=D[j]+w;if(v<d){d=v;s=S[j]}};if(x<W-1)t(i+1,1);if(y<H-1){t(i+W,1);if(x<W-1)t(i+W+1,s2);if(x)t(i+W-1,s2)}D[i]=d;S[i]=s}}
+async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
+  if(mode==='off'){ovC.width=ovC.height=1;ovMsg('');return}
+  const Z=Math.round(map.getZoom()),need=mode==='cauce'?13:11;
+  if(Z<need){ovC.width=ovC.height=1;ovMsg(mode==='cauce'?'Acercá el mapa para ver la capa (zoom de barrio)':'Acercá el mapa para ver la capa');return}
+  const sz=map.getSize(),st=Z>=15?2:3,W=Math.ceil(sz.x/st),H=Math.ceil(sz.y/st),pb=map.getPixelBounds().min,tz=Math.min(14,Z),f=2**(tz-Z);
+  ovMsg('Calculando…');
+  try{await ensure(tz,pb.x*f,pb.y*f,(pb.x+sz.x)*f,(pb.y+sz.y)*f)}catch(e){if(id===ovRun)ovMsg('No cargó el relieve. Revisá la conexión.');return}
+  if(id!==ovRun)return;
+  const E=new Float32Array(W*H),LA=new Float32Array(H),LO=new Float32Array(W);
+  for(let y=0;y<H;y++)LA[y]=wlat(pb.y+y*st+st/2,Z);for(let x=0;x<W;x++)LO[x]=wlon(pb.x+x*st+st/2,Z);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)E[y*W+x]=samp((pb.x+x*st+st/2)*f,(pb.y+y*st+st/2)*f,tz);
+  const cm=st*156543.03*Math.cos(map.getCenter().lat/R2D)/2**Z,M=minF(E,W,H,Math.max(0,Math.min(6,Math.round(90/cm))));
+  const Hh=new Float32Array(W*H).fill(NaN);
+  if(mode==='asu'){const w=ZERO+asuLv;let any=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(LA[y]<=BOX.n&&LA[y]>=BOX.s&&LO[x]>=BOX.w&&LO[x]<=BOX.e){Hh[y*W+x]=M[y*W+x]-w;any=1}
+    if(!any){ovC.width=ovC.height=1;ovMsg('Esta capa vale solo en el recuadro de Asunción');return}}
+  else if(mode==='lago'){if(!lake){ovMsg('Elegí un lago en la pestaña Lagos');return}const w=lake.s+lagoD,k=Math.cos(lake.la/R2D);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(LA[y]-lake.la,(LO[x]-lake.lo)*k)*111320;if(d<15000)Hh[y*W+x]=M[y*W+x]-w}}
+  else{const b=map.getBounds(),q=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()],pad=.25*(q[2]-q[0]);
+    let F;if(osmCache&&osmCache.b[0]<=q[0]&&osmCache.b[1]<=q[1]&&osmCache.b[2]>=q[2]&&osmCache.b[3]>=q[3])F=osmCache.F;
+    else{const bb=[q[0]-pad,q[1]-pad,q[2]+pad,q[3]+pad].map(v=>+v.toFixed(4));ovMsg('Buscando ríos y arroyos…');try{F=await osm(`(${bb.join(',')})`,bb)}catch(e){if(id===ovRun)ovMsg('No respondió OpenStreetMap. Probá de nuevo en un rato.');return}osmCache={b:bb,F}}
+    if(id!==ovRun)return;
+    const rc=document.createElement('canvas');rc.width=W;rc.height=H;const g=rc.getContext('2d',{willReadFrequently:true});g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#000';g.lineWidth=1.3;
+    const P=([la,lo])=>{const[x,y]=wpx(la,lo,Z);return[(x-pb.x)/st,(y-pb.y)/st]};
+    for(const ft of F)for(const l of ft.L){if(l.length<2)continue;g.beginPath();l.forEach((p,i)=>{const[x,y]=P(p);i?g.lineTo(x,y):g.moveTo(x,y)});const cl=l.length>3&&l[0][0]===l[l.length-1][0]&&l[0][1]===l[l.length-1][1];if(ft.poly&&cl){g.closePath();g.fill()}g.stroke()}
+    const A=g.getImageData(0,0,W,H).data,D=new Float32Array(W*H),S=new Float32Array(W*H);let n=0;
+    for(let i=0;i<W*H;i++){if(A[i*4+3]>60){D[i]=0;S[i]=M[i];n++}else D[i]=1e9}
+    if(!n){ovC.width=ovC.height=1;ovMsg('No hay ríos ni arroyos mapeados en esta vista');return}
+    chamfer(D,S,W,H);const lim=1500/cm;for(let i=0;i<W*H;i++)if(D[i]<=lim)Hh[i]=M[i]-S[i]-cauceX}
+  const I=new ImageData(W,H),d=I.data;
+  for(let i=0;i<W*H;i++){const h=Hh[i];if(h!==h)continue;const o=i*4;if(h<=0){d[o]=30;d[o+1]=120;d[o+2]=200;d[o+3]=150}else if(h<=2){d[o]=240;d[o+1]=165;d[o+2]=42;d[o+3]=130}}
+  ovC.width=W;ovC.height=H;ctx.putImageData(I,0,0);ovC.style.width=sz.x+'px';ovC.style.height=sz.y+'px';
+  L.DomUtil.setPosition(ovC,map.containerPointToLayerPoint([0,0]));ovC.style.opacity=1;ovMsg('',1)}
+
+/* control de la capa */
+const MODES={
+ asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:ASU_LEVELS,n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto.'},
+ cauce:{l:'Subida del agua sobre el cauce',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Pinta lo que queda a esa altura o menos sobre el río, arroyo o canal más cercano (hasta 1,5 km). Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
+ lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['+0,5 m',.5],['+1 m',1],['+2 m',2]],n:''}};
+function setMode(m){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
+  if(m==='asu'){map.hasLayer(box)||box.addTo(map)}else box.remove();
+  const c=MODES[m];$('ctl').hidden=!c;if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en la pestaña Lagos.'):c.n}
+  if(m==='asu'&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
+  overlay();if(last)verdict()}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+let rt=0;$('r').oninput=()=>{const c=MODES[mode];c.set(+$('r').value);$('o').textContent=c.fmt(c.get());clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({asuLv,cauceX}))}catch{}};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('r').value=b.value;$('r').oninput()};
+
+/* ===== pronósticos (Open-Meteo) ===== */
+const FL='https://flood-api.open-meteo.com/v1/flood';
+const arr=j=>Array.isArray(j)?j:[j];
+async function flood(pts){const la=pts.map(p=>p[0].toFixed(4)).join(','),lo=pts.map(p=>p[1].toFixed(4)).join(',');
+  const[f,h]=await Promise.all([J(`${FL}?latitude=${la}&longitude=${lo}&daily=river_discharge,river_discharge_p25,river_discharge_p75&past_days=30&forecast_days=45`),
+    J(`${FL}?latitude=${la}&longitude=${lo}&daily=river_discharge&start_date=2000-01-01&end_date=2025-12-31`)]);
+  const H=arr(h);return arr(f).map((x,i)=>{const t=x.daily.time,q=x.daily.river_discharge,v=(H[i]?.daily?.river_discharge||[]).filter(z=>z!=null).sort((a,b)=>a-b),P=p=>v[Math.min(v.length-1,Math.floor(v.length*p))];
+    const ti=Math.max(0,t.indexOf(TODAY)),th={p50:P(.5),p90:P(.9),p98:P(.98),max:v[v.length-1]};let pk=-1,pd='';for(let k=ti;k<t.length;k++)if(q[k]!=null&&q[k]>pk){pk=q[k];pd=t[k]}
+    const s=!v.length||pk<0?0:pk>th.max?4:pk>th.p98?3:pk>th.p90?2:1,q7=q[Math.min(t.length-1,ti+7)];
+    return{t,q,lo:x.daily.river_discharge_p25,hi:x.daily.river_discharge_p75,ti,th,pk,pd,s,now:q[ti],ch7:q[ti]?(q7-q[ti])/q[ti]:0}})}
+const SN=['Sin dato','Normal','Alto','Muy alto','Récord desde 2000'];
+async function rainAt(la,lo){const j=await J(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(4)}&longitude=${lo.toFixed(4)}&daily=precipitation_sum,precipitation_probability_max&forecast_days=16&timezone=America%2FAsuncion`);return j.daily}
+
+function qChart(svg,F,big){const W=svg.clientWidth||300,H=svg.clientHeight||(big?170:36);if(!F||!F.q.length){svg.innerHTML='';return}
+  const q0=F.q.map(v=>v??NaN);if(!q0.some(v=>v===v)){svg.innerHTML='';return}
+  const l=big?46:2,r=big?34:2,t=big?10:3,b=big?22:3,q=q0,top=Math.max(...q.filter(v=>v===v),F.th.p98||0)*1.08,X=i=>l+(W-l-r)*i/(q.length-1),Y=v=>t+(H-t-b)*(1-v/top);
+  const line=a=>a.map((v,i)=>v==null||v!==v?'':`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean).join(' ');
+  let g='';const col=['#6b7b84','#6b7b84','#d99a0b','#e4572e','#a1122d'][F.s];
+  if(big){const st=[1,2,5].flatMap(k=>[k,k*10,k*100,k*1e3,k*1e4,k*1e5]).sort((a,b)=>a-b).find(s=>top/s<=4);for(let v=0;v<=top;v+=st)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-5}" y="${Y(v)+4}" text-anchor="end">${v>=1e4?es(v/1e3,0)+' mil':es(v,0)}</text>`;
+    for(const[k,n]of[['p90','90 %'],['p98','98 %']])if(F.th[k]<top)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(F.th[k])}" y2="${Y(F.th[k])}" stroke="${k==='p90'?'#d99a0b':'#e4572e'}" stroke-dasharray="4 4"/><text x="${W-r+3}" y="${Y(F.th[k])+4}">${n}</text>`;
+    g+=`<text x="${l}" y="${H-4}">${fd(F.t[0])}</text><text x="${X(F.ti)}" y="${H-4}" text-anchor="middle">hoy</text><text x="${W-r}" y="${H-4}" text-anchor="end">${fd(F.t[F.t.length-1])}</text>`}
+  const band=F.lo&&F.hi?F.lo.map((v,i)=>i>=F.ti&&v!=null&&F.hi[i]!=null?[X(i),Y(v),Y(F.hi[i])]:null).filter(Boolean):[];
+  const poly=band.length>1?`<polygon points="${band.map(p=>p[0].toFixed(1)+','+p[2].toFixed(1)).join(' ')} ${band.reverse().map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="${col}" opacity=".18"/>`:'';
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`${g}${poly}<polyline points="${line(q.slice(0,F.ti+1))}" fill="none" stroke="var(--ink)" stroke-width="${big?2:1.5}" opacity=".55"/><polyline points="${line(q.map((v,i)=>i<F.ti?NaN:v))}" fill="none" stroke="${col}" stroke-width="${big?2.5:2}"/><line x1="${X(F.ti)}" x2="${X(F.ti)}" y1="${t}" y2="${H-b}" stroke="var(--ink)" stroke-width="1" opacity=".5"/>`}
+
+/* ===== lugar ===== */
+let last=null,run=0,label='';
+function inBox(la,lo){return la<=BOX.n&&la>=BOX.s&&lo>=BOX.w&&lo<=BOX.e}
+function head(s,h,t){$('say').dataset.s=s||'';$('h').textContent=h;$('t').textContent=t}
+function verdict(){const p=last;if(!p)return;const fx=[];
+  if(p.n)fx.push(['Lugar',p.n]);fx.push(['Terreno en el pin',p.z==null?'—':es(p.z,0)+' m'],['Más bajo a 100 m',p.zl==null?'—':es(p.zl,0)+' m']);
+  let s=1,h='Lejos de ríos y arroyos mapeados',t='';
+  if(p.c){fx.push(['Cauce más cercano',(p.c.name?p.c.name:p.c.k+' sin nombre')+', a '+km(p.c.d)]);if(p.c.hand!=null)fx.push(['Sobre ese cauce',(p.c.hand<0?'−':'')+es(Math.abs(p.c.hand),1)+' m'])}
+  if(p.c&&p.c.hand!=null){const a=p.c.hand;s=a<=2?3:a<=5?2:1;h=a<=2?'Al nivel del cauce':a<=5?'Zona baja junto a un cauce':'Por encima del cauce cercano';
+    t=`El terreno está ${es(Math.abs(a),1)} m ${a<0?'por debajo':'por encima'} de ${p.c.name||'un '+p.c.k} (${km(p.c.d)}).`}
+  if(inBox(p.la,p.lo)&&p.zl!=null){const g=p.zl-ZERO-asuLv,g0=p.zl-ZERO-ASU_LEVELS[0][1];fx.push(['Sobre el río Paraguay ('+es(asuLv,2)+' m)',(g<0?'−':'')+es(Math.abs(g),1)+' m']);
+    const s2=g<=0?4:g<=2?3:g<=10?2:1;if(s2>=s||g<=10){s=Math.max(s,s2);h=g<=0?'El río llega a este nivel':g<=2?'Puede llegar el río':g<=10?'Zona dudosa frente al río':h}
+    t=(g<=0?`Con ${es(asuLv,2)} m en el puerto, el río queda ${es(-g,1)} m por encima de este terreno.`:`Con ${es(asuLv,2)} m en el puerto, al río le faltan ${es(g,1)} m para llegar acá.`)+(g0>0&&asuLv!==ASU_LEVELS[0][1]?` Desde los 8,26 m de hoy faltan ${es(g0,1)} m.`:'')+' '+t}
+  if(p.f&&p.f.s>=2){s=Math.max(s,p.f.s);t+=` Caudal de la zona: ${SN[p.f.s].toLowerCase()} hacia el ${fd(p.f.pd)}.`}
+  if(p.rain!=null&&p.rain>=60)t+=` Lluvia de 7 días: ${es(p.rain,0)} mm.`;
+  head(s,h,t.trim()||'No encontré ríos ni arroyos en OpenStreetMap a menos de 2,5 km.');
+  if(p.f)fx.push(['Caudal hoy en la zona',es(p.f.now??0,0)+' m³/s']);if(p.rain!=null)fx.push(['Lluvia próximos 7 días',es(p.rain,0)+' mm']);
+  $('facts').innerHTML=fx.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');$('lg-facts').hidden=false}
+async function analyze(la,lo){const id=++run;last={la,lo,n:label};tab('lugar');head(0,label||'Analizando…','Buscando terreno, cauces y pronósticos…');
+  $('lg-q').hidden=$('lg-rain').hidden=true;$('facts').innerHTML='';
+  try{location.replace('#'+la.toFixed(5)+','+lo.toFixed(5)+','+Math.round(map.getZoom()))}catch{}
+  const pE=elevPts(around(la,lo,100,3)).then(z=>{const v=z.filter(x=>x===x);last.z=z[24];last.zl=Math.min(...v)}).catch(()=>{});
+  const pC=osm(`(around:2500,${la},${lo})`,[la-.03,lo-.035,la+.03,lo+.035].map(v=>+v.toFixed(4))).then(async F=>{let b=null;for(const f of F)for(const l of f.L)for(let i=0;i<l.length-(l.length>1?1:0);i++){const d=l.length>1?segDist(la,lo,l[i],l[i+1]):segDist(la,lo,l[i],l[i]);if(!b||d<b.d)b={d,f}}
+    if(!b)return;const pts=[];const k=Math.cos(la/R2D)*111320;for(const l of b.f.L)for(let i=0;i<l.length;i++){const a=l[i],c=l[i+1]||a,n=Math.max(1,Math.ceil(Math.hypot((c[0]-a[0])*111320,(c[1]-a[1])*k)/60));for(let j=0;j<n;j++){const q=[a[0]+(c[0]-a[0])*j/n,a[1]+(c[1]-a[1])*j/n];if(Math.hypot((q[0]-la)*111320,(q[1]-lo)*k)<b.d+800)pts.push(q)}}
+    let hc=null;try{const z=(await elevPts(pts.slice(0,1500))).filter(x=>x===x);if(z.length)hc=Math.min(...z)}catch{}
+    last.c={name:b.f.name,k:b.f.k,d:b.d,hc}}).catch(()=>{});
+  const pF=flood([[la,lo]]).then(r=>{last.f=r[0]}).catch(()=>{});
+  const pR=rainAt(la,lo).then(r=>{last.rd=r;last.rain=r.precipitation_sum.slice(0,7).reduce((a,b)=>a+(b||0),0)}).catch(()=>{});
+  if(!label)J(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=16&accept-language=es`).then(j=>{if(id!==run)return;const a=j.address||{};last.n=[a.road,a.suburb||a.neighbourhood||a.village,a.city||a.town||a.county].filter(Boolean).slice(0,3).join(', ');}).catch(()=>{});
+  await pE;await pC;if(id!==run)return;if(last.c&&last.c.hc!=null&&last.zl!=null)last.c.hand=last.zl-last.c.hc;verdict();
+  await Promise.all([pF,pR]);if(id!==run)return;verdict();
+  if(last.f){$('lg-q').hidden=false;$('qh').textContent='Caudal en la zona: '+SN[last.f.s].toLowerCase();qChart($('qch'),last.f,1);
+    $('qn').textContent=`Metros cúbicos por segundo, del ${fd(last.f.t[0])} al ${fd(last.f.t[last.f.t.length-1])}. Gris: lo que pasó; color: pronóstico con su rango probable. Líneas punteadas: caudal que se supera solo el 10 % y el 2 % de los días desde 2000. Pico pronosticado: ${es(last.f.pk,0)} m³/s el ${fd(last.f.pd)}. Celda de ~5 km: es el río principal de la zona.`}
+  if(last.rd){const r=last.rd.precipitation_sum,mx=Math.max(20,...r.map(v=>v||0));$('rain').innerHTML=r.map((v,i)=>`<div style="height:${(v||0)/mx*100}%" title="${fd(last.rd.time[i])}: ${es(v||0,0)} mm"></div>`).join('');
+    $('rainx').innerHTML=`<span>${fd(last.rd.time[0])}</span><span>máx. ${es(Math.max(...r.map(v=>v||0)),0)} mm/día · total ${es(r.reduce((a,b)=>a+(b||0),0),0)} mm</span><span>${fd(last.rd.time[r.length-1])}</span>`;$('lg-rain').hidden=false}}
+function goTo(la,lo,n='',z){label=n;pin.setLatLng([la,lo]).addTo(map);map.setView([la,lo],z||Math.max(map.getZoom(),14));analyze(la,lo)}
+map.on('click',e=>{$('hits').hidden=true;$('q').blur();goTo(e.latlng.lat,e.latlng.lng,'',map.getZoom())});
+pin.on('dragend',()=>{const p=pin.getLatLng();label='';analyze(p.lat,p.lng)});
+$('share').onclick=async()=>{const u=location.href;try{await navigator.clipboard.writeText(u);$('share').textContent='Link copiado'}catch{$('share').textContent='No se pudo'}setTimeout(()=>$('share').textContent='Copiar link',1600)};
+$('copy').onclick=async()=>{if(!last)return;const txt=`${last.n?last.n+': ':''}${$('h').textContent}. ${$('t').textContent} ${location.href} — Estimación, no oficial.`;try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copiado'}catch{$('copy').textContent='No se pudo'}setTimeout(()=>$('copy').textContent='Copiar resumen',1600)};
+
+/* ===== búsqueda ===== */
+let H=[],qt=0,qtm=0;
+const coords=s=>{const m=s.match(/(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)/);if(!m)return;let a=+m[1].replace(',','.'),b=+m[2].replace(',','.');if(a>0&&b>0){a=-a;b=-b}return a>-29&&a<-18&&b>-64&&b<-53?[a,b]:undefined};
+function hits(list,msg){const u=$('hits');u.replaceChildren(...list.map((h,i)=>{const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');b.textContent=h.n;s.textContent=h.k;b.append(s);b.onclick=()=>pick(i);li.append(b);return li}));if(msg){const p=document.createElement('p');p.textContent=msg;u.append(p)}u.hidden=false}
+async function search(){const s=$('q').value.trim();if(s.length<3){$('hits').hidden=true;return}const c=coords(s);
+  const loc=[...ST.map(x=>({n:x.n,k:x.r,la:x.la,lo:x.lo,z:13})),...LK.map(x=>({n:x.n,k:'Lago',la:x.la,lo:x.lo,z:12}))].filter(x=>x.n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
+  if(c){H=[{n:'Ir a '+c.map(v=>v.toFixed(5)).join(', '),k:'Coordenadas',la:c[0],lo:c[1],z:16}];hits(H);return}
+  H=loc;hits(H,'Buscando…');const id=++qt;
+  try{const j=await J(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=py&limit=8&accept-language=es&q=${encodeURIComponent(s)}`);if(id!==qt)return;
+    H=[...loc,...j.map(r=>{const p=r.display_name.split(', ');return{n:p[0],k:p.slice(1,4).join(', '),la:+r.lat,lo:+r.lon,z:r.addresstype==='city'||r.addresstype==='town'?13:r.addresstype==='road'?17:15}})];hits(H,H.length?'':'No encontré nada. Probá con otro nombre o pegá coordenadas.')}
+  catch{if(id===qt)hits(H,'La búsqueda no respondió. Probá de nuevo.')}}
+function pick(i){const h=H[i];if(!h)return;$('hits').hidden=true;$('q').blur();goTo(h.la,h.lo,h.n.startsWith('Ir a ')?'':h.n,h.z)}
+$('q').oninput=()=>{clearTimeout(qtm);qtm=setTimeout(search,700)};
+$('q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(qtm);H.length&&!$('hits').hidden?pick(0):search()}if(e.key==='Escape')$('hits').hidden=true};
+$('gps').onclick=()=>{if(!navigator.geolocation){$('gps').textContent='Sin GPS';return}$('gps').textContent='…';navigator.geolocation.getCurrentPosition(p=>{$('gps').textContent='GPS';goTo(p.coords.latitude,p.coords.longitude,'Tu ubicación',16)},()=>{$('gps').textContent='Sin GPS';setTimeout(()=>$('gps').textContent='GPS',2500)},{enableHighAccuracy:true,timeout:15000})};
+
+/* ===== pestañas ===== */
+function tab(n){for(const k of['lugar','rios','lagos']){$('pg-'+k).hidden=k!==n;$('tb-'+k).setAttribute('aria-pressed',k===n)}if(n==='rios')rios();$('panel').scrollTop=0}
+for(const k of['lugar','rios','lagos'])$('tb-'+k).onclick=()=>tab(k);
+
+/* ===== ríos ===== */
+let RF=null;$('obsd').textContent=OBS;
+function riosList(){$('rios').innerHTML=ST.map((s,i)=>{const f=RF?.[i];return`<li><button data-i="${i}"><span><b>${esc(s.n)} <span class="badge b${f?f.s||1:1}"${f?'':' hidden'}>${f?SN[f.s]:''}</span></b><small>${esc(s.r)}${s.v?` · <b style="display:inline">${es(s.v,2)} m</b> (${esc(s.d)})`:' · sin dato de nivel cargado'}</small>${s.x?`<small>${esc(s.x)}</small>`:''}${f?`<small>Caudal ${f.ch7>=0?'+':'−'}${es(Math.abs(f.ch7*100),0)} % en 7 días · pico ${fd(f.pd)}</small>`:''}</span><svg data-s="${i}"></svg></button></li>`}).join('');
+  if(RF)ST.forEach((s,i)=>qChart(document.querySelector(`svg[data-s="${i}"]`),RF[i],0))}
+$('rios').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=ST[+b.dataset.i];goTo(s.la,s.lo,s.n+' ('+s.r+')',13)};
+let rload=null;function rios(){riosList();if(rload)return;rload=flood(ST.map(s=>[s.la,s.lo])).then(r=>{RF=r;riosList();stDots(r.map(f=>f.s));const up=r.filter(f=>f.s>=3).length;$('riosn').textContent=`${up} de ${ST.length} puntos con caudal muy alto o récord en los próximos 45 días. Caudal: modelo GloFAS, no es el nivel de la regla.`}).catch(()=>{rload=null;$('riosn').textContent='No respondió el servicio de caudales. Tocá la pestaña de nuevo en un rato.'})}
+
+/* ===== lagos ===== */
+$('lagos').innerHTML=LK.map((l,i)=>`<li><button data-i="${i}"><span><b>${esc(l.n)}</b><small id="lk${i}">${l.reg?'Nivel regulado por la represa':'Tocá para ver lluvia y simular'}</small></span><span class="dim" style="text-align:right">Ver</span></button></li>`).join('');
+$('lagos').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,l=LK[i];map.setView([l.la,l.lo],12);
+  try{const[z]=await elevPts([[l.la,l.lo]],12);lake={...l,s:z};setMode('lago');tab('lugar');goTo(l.la,l.lo,l.n,12)}catch{$('lk'+i).textContent='No cargó el relieve. Probá de nuevo.'}};
+
+/* ===== inicio ===== */
+const hs=location.hash.slice(1).split(',').map(Number);
+if(hs.length>=2&&hs.every(v=>v===v)&&coords(hs[0]+','+hs[1]))goTo(hs[0],hs[1],'',hs[2]||15);
+setMode('off');
+}</script></body></html>
