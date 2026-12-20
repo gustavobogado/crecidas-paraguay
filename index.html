@@ -44,7 +44,7 @@ small,.dim{color:var(--dim)}
 .leaflet-top.leaflet-left{margin-top:62px}
 #layer .chips button{font-size:12px}#layer .chips b{font-size:14px}
 @media(max-width:859px){.leaflet-top.leaflet-right{margin-top:62px}
-  body.det #layer .lt,body.det #cn,body.det #layer .seg small{display:none}body.det #layer .seg button{min-height:36px}
+  body.det #layer .lt,body.det #cn,body.full #layer{display:none}body.det #layer .seg button{min-height:36px}
   body.det #layer .chips button{min-height:34px;padding:2px 4px;font-size:11px}body.det #layer .chips b{font-size:13px}body.det #layer .chips{gap:4px}
   body.det #ctl{margin-top:4px}body.det #lv output{font-size:18px}body.det input[type=range]{height:34px}body.det #layer{padding-top:8px}}
 .ov{position:absolute;left:0;top:0;pointer-events:none;image-rendering:auto}
@@ -63,12 +63,16 @@ small,.dim{color:var(--dim)}
 </main>
 
 <style>
-#panel{background:var(--bg);max-height:48dvh;overflow:auto;border-top:1px solid var(--line)}
+#panel{background:var(--bg);display:flex;flex-direction:column;overflow:hidden;border-top:1px solid var(--line)}
+#pbody{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain}
+#grip{display:none}
+@media(max-width:859px){#panel{flex:none;height:48dvh;border-radius:16px 16px 0 0;margin-top:-16px;position:relative;z-index:600;box-shadow:0 -4px 16px #0003;transition:height .22s ease}#panel.drag{transition:none}
+  #say{border-radius:16px 16px 0 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding-top:4px}
+  #grip{display:block;height:20px;margin:0 -16px 2px;position:relative}#grip::after{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#ffffffaa}}
 #say{background:var(--deep);color:#fff;padding:12px 16px 14px}
 #say .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
 #say small{color:#bcd3e2;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#more{min-height:34px;padding:0 12px;font-size:13px;background:none;color:#fff;border-color:#ffffff66;flex:none}
-@media(max-width:859px){#panel.min>:not(#say){display:none}}
+
 #say h2{font-size:clamp(22px,6vw,28px);font-weight:800}
 #say p{margin:6px 0 0;font-size:15px;line-height:1.35}
 #say[data-s="2"]{background:#8a5d00}#say[data-s="3"]{background:#b5371a}#say[data-s="4"]{background:var(--s4)}
@@ -103,10 +107,11 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .warn{background:light-dark(#fff1ec,#3a1a12);border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:14px;margin:0 0 12px}
 details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;font-weight:600}details p{margin:6px 0}
 #acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#acts button{flex:1 1 auto}
-@media(min-width:860px){body{flex-direction:row-reverse}#panel{width:420px;max-height:none;border-top:0;border-right:1px solid var(--line)}#say{padding:20px 22px}.in{padding:16px 22px 22px}#tabs{padding:0 22px}#more{display:none}}
+@media(min-width:860px){body{flex-direction:row-reverse}#panel{width:420px;max-height:none;border-top:0;border-right:1px solid var(--line)}#say{padding:20px 22px}.in{padding:16px 22px 22px}#tabs{padding:0 22px}}
 </style>
 <section id="panel">
-  <div id="say"><div class="top"><small>Crecidas Paraguay · pronóstico preventivo</small><button id="more" aria-expanded="true" aria-controls="panel">Ocultar</button></div><div aria-live="polite"><h2 id="h">Marcá un lugar</h2><p id="t">Tocá el mapa o buscá una ciudad, barrio o calle. Te digo a qué altura está, qué cauce tiene cerca y qué pronostican el caudal y la lluvia.</p></div></div>
+  <div id="say"><div id="grip" title="Deslizá para ver más o menos"></div><div class="top"><small>Crecidas Paraguay · pronóstico preventivo</small></div><div aria-live="polite"><h2 id="h">Marcá un lugar</h2><p id="t">Tocá el mapa o buscá una ciudad, barrio o calle. Te digo a qué altura está, qué cauce tiene cerca y qué pronostican el caudal y la lluvia.</p></div></div>
+  <div id="pbody">
   <div id="tabs" role="tablist"><button id="tb-lugar" aria-pressed="true">Este lugar</button><button id="tb-rios" aria-pressed="false">Ríos hoy</button></div>
 
   <div class="in" id="pg-lugar">
@@ -132,6 +137,7 @@ details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;fo
   </div>
 
   <p class="note" style="padding:0 16px 16px">Fuentes: niveles DMH (meteorologia.gov.py) e INA (Argentina); caudal GloFAS © Copernicus vía Open-Meteo; lluvia Open-Meteo; terreno AWS Terrain Tiles; ríos, lagos y búsqueda © OpenStreetMap.</p>
+  </div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -400,11 +406,21 @@ $('gps').onclick=()=>{if(!navigator.geolocation){$('gps').textContent='Sin GPS';
 
 /* ===== panel plegable en celular ===== */
 const mob=()=>!matchMedia('(min-width:860px)').matches;
-function fold(f){$('panel').classList.toggle('min',f);document.body.classList.toggle('det',!f);$('more').textContent=f?'Ver detalle':'Ocultar';$('more').setAttribute('aria-expanded',!f)}
-$('more').onclick=()=>fold(!$('panel').classList.contains('min'));fold(false);
+/* panel deslizable: se arrastra desde el encabezado; tocarlo alterna entre chico y medio */
+let ps=1;const pnl=$('panel');
+const snaps=()=>{const top=pnl.getBoundingClientRect().top,hb=$('h').getBoundingClientRect().bottom;return[Math.max(90,hb-top+12),innerHeight*.48,innerHeight*.86]};
+function setH(h){pnl.style.height=Math.round(h)+'px';document.body.classList.toggle('det',h>innerHeight*.3);document.body.classList.toggle('full',h>innerHeight*.7)}
+function snapTo(i){ps=i;if(mob())setH(snaps()[i]);else{pnl.style.height='';document.body.classList.remove('det','full')}}
+let dr=null;
+$('say').addEventListener('pointerdown',e=>{if(!mob()||e.button>0)return;dr={y:e.clientY,h:pnl.offsetHeight,m:0};pnl.classList.add('drag');$('say').setPointerCapture(e.pointerId)});
+$('say').addEventListener('pointermove',e=>{if(!dr)return;const dy=e.clientY-dr.y;if(Math.abs(dy)>6)dr.m=1;if(dr.m){const S=snaps();setH(Math.min(S[2],Math.max(S[0],dr.h-dy)))}});
+const endDrag=()=>{if(!dr)return;pnl.classList.remove('drag');const h=pnl.offsetHeight,S=snaps();
+  if(!dr.m)snapTo(ps===0?1:0);else{let b=0;S.forEach((v,i)=>{if(Math.abs(v-h)<Math.abs(S[b]-h))b=i});const v=h-dr.h;if(Math.abs(v)>40&&b===ps)b=Math.max(0,Math.min(2,ps+(v>0?1:-1)));snapTo(b)}dr=null};
+$('say').addEventListener('pointerup',endDrag);$('say').addEventListener('pointercancel',endDrag);
+addEventListener('resize',()=>snapTo(ps));snapTo(1);
 
 /* ===== pestañas ===== */
-function tab(n){for(const k of['lugar','rios']){$('pg-'+k).hidden=k!==n;$('tb-'+k).setAttribute('aria-pressed',k===n)}if(n==='rios')rios();$('panel').scrollTop=0}
+function tab(n){for(const k of['lugar','rios']){$('pg-'+k).hidden=k!==n;$('tb-'+k).setAttribute('aria-pressed',k===n)}if(n==='rios')rios();$('pbody').scrollTop=0}
 for(const k of['lugar','rios'])$('tb-'+k).onclick=()=>tab(k);
 
 /* ===== ríos ===== */
