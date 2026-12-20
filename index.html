@@ -51,7 +51,7 @@ small,.dim{color:var(--dim)}
   <div id="map" aria-label="Mapa de Paraguay. Tocá para analizar un lugar."></div>
   <div id="find"><div class="bar"><input id="q" type="search" autocomplete="off" placeholder="Ciudad, barrio, calle o coordenadas" aria-label="Buscar lugar"><button id="gps">GPS</button></div><ul id="hits" hidden></ul></div>
   <div id="layer"><small>Simular agua en el mapa</small>
-    <div class="seg" id="modes" role="group" aria-label="Capa de agua"><button data-m="asu">Río Asunción</button><button data-m="cauce">Cauces</button><button data-m="lago">Lago</button><button data-m="off" aria-pressed="true">No simular</button></div>
+    <div class="seg" id="modes" role="group" aria-label="Capa de agua"><button data-m="asu">Río Asunción</button><button data-m="cauce">Cauces</button><button data-m="lago">Lago</button></div>
     <p id="hint">Pinta en el mapa hasta dónde llegaría el agua. <b>Río Asunción</b>: según el nivel del río Paraguay en el puerto. <b>Cauces</b>: si suben los ríos y arroyos cercanos. <b>Lago</b>: si sube un lago.</p>
     <div id="ctl" hidden><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div></div>
     <div id="ovbar" hidden><span id="ovmsg"></span><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
@@ -275,11 +275,11 @@ const MODES={
  lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['+0,5 m',.5],['+1 m',1],['+2 m',2]],n:''}};
 function setMode(m){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
   if(m==='asu'){map.hasLayer(box)||box.addTo(map)}else box.remove();
-  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en la pestaña Lagos.'):c.n}
+  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;$('layer').querySelector('small').textContent=c?'Simular agua en el mapa · tocá de nuevo para quitarla':'Simular agua en el mapa';if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en la pestaña Lagos.'):c.n}
   if(m==='asu'&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
   if(c&&mob())fold(true);
   overlay();if(last)verdict()}
-$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m===mode?'off':b.dataset.m)};
 let rt=0;$('r').oninput=()=>{const c=MODES[mode];c.set(+$('r').value);$('o').textContent=c.fmt(c.get());clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({asuLv,cauceX}))}catch{}};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('r').value=b.value;$('r').oninput()};
 
