@@ -44,7 +44,9 @@ small,.dim{color:var(--dim)}
 .leaflet-top.leaflet-left{margin-top:62px}
 #layer .chips button{font-size:12px}#layer .chips b{font-size:14px}
 @media(max-width:859px){.leaflet-top.leaflet-right{margin-top:62px}
-  body.det #layer .lt,body.det #cn{display:none}body.det #layer{padding-top:8px}}
+  body.det #layer .lt,body.det #cn,body.det #layer .seg small{display:none}body.det #layer .seg button{min-height:36px}
+  body.det #layer .chips button{min-height:34px;padding:2px 4px;font-size:11px}body.det #layer .chips b{font-size:13px}body.det #layer .chips{gap:4px}
+  body.det #ctl{margin-top:4px}body.det #lv output{font-size:18px}body.det input[type=range]{height:34px}body.det #layer{padding-top:8px}}
 .ov{position:absolute;left:0;top:0;pointer-events:none;image-rendering:auto}
 .leaflet-control-attribution{font-size:11px}
 .pin{width:30px;height:40px}.pin svg{display:block;filter:drop-shadow(0 2px 3px #0007)}
@@ -53,15 +55,15 @@ small,.dim{color:var(--dim)}
   <div id="map" aria-label="Mapa de Paraguay. Tocá para analizar un lugar."></div>
   <div id="find"><div class="bar"><input id="q" type="search" autocomplete="off" placeholder="Ciudad, barrio, calle o coordenadas" aria-label="Buscar lugar"><button id="gps">GPS</button></div><ul id="hits" hidden></ul></div>
   <div id="layer"><div class="lt"><b>Simulador de crecidas</b><small id="lsub"></small></div>
-    <div class="seg" id="modes" role="group" aria-label="Qué agua simular"><button data-m="cauce">Ríos y arroyos<small>todo el país</small></button><button data-m="asu">Río Paraguay<small>en Asunción</small></button><button data-m="lago">Lagos<small>Ypacaraí, Ypoá…</small></button></div>
-    <p id="hint">Pinta en el mapa hasta dónde llegaría el agua. <b>Ríos y arroyos</b>: si suben los cauces cercanos, en cualquier lugar del país. <b>Río Paraguay</b>: según el nivel en el puerto de Asunción. <b>Lagos</b>: si sube un lago.</p>
+    <div class="seg" id="modes" role="group" aria-label="Qué agua simular"><button data-m="asu">Río Paraguay<small>en Asunción</small></button><button data-m="cauce">Ríos y arroyos<small>todo el país</small></button><button data-m="lago">Lagos<small>Ypacaraí, Ypoá…</small></button></div>
+    <p id="hint">Pinta en el mapa hasta dónde llegaría el agua. <b>Río Paraguay</b>: según el nivel en el puerto de Asunción. <b>Ríos y arroyos</b>: si suben los cauces cercanos, en cualquier lugar del país. <b>Lagos</b>: si sube un lago.</p>
     <div id="ctl" hidden><select id="lk" aria-label="Lago" hidden></select><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div><p id="cn"></p></div>
     <div id="ovbar" hidden><span id="ovmsg"></span><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
   </div>
 </main>
 
 <style>
-#panel{background:var(--bg);max-height:55dvh;overflow:auto;border-top:1px solid var(--line)}
+#panel{background:var(--bg);max-height:48dvh;overflow:auto;border-top:1px solid var(--line)}
 #say{background:var(--deep);color:#fff;padding:12px 16px 14px}
 #say .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
 #say small{color:#bcd3e2;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -304,7 +306,6 @@ function setMode(m){mode=m;for(const b of $('modes').children)b.setAttribute('ar
   if(m==='asu'){map.hasLayer(box)||box.addTo(map)}else box.remove();
   const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;$('lsub').textContent=c?'Mové la barra para subir el agua':'Elegí qué agua simular';if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
   if(m==='asu'&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
-  if(c&&mob())fold(true);
   $('lk').hidden=m!=='lago';
   overlay();if(last)verdict()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m===mode?'off':b.dataset.m)};
@@ -421,5 +422,6 @@ $('lk').onchange=async()=>{const v=$('lk').value;if(v==='')return;const l=LK[+v]
 /* ===== inicio ===== */
 const hs=location.hash.slice(1).split(',').map(Number);
 if(hs.length>=2&&hs.every(v=>v===v)&&coords(hs[0]+','+hs[1]))goTo(hs[0],hs[1],'',hs[2]||15);
-setMode('cauce');
+/* al abrir: río Paraguay en Asunción; con un link a un lugar fuera de Asunción, ríos y arroyos */
+setMode(hs.length>=2&&hs.every(v=>v===v)&&!inBox(hs[0],hs[1])?'cauce':'asu');
 }</script></body></html>
