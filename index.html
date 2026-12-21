@@ -41,7 +41,7 @@ small,.dim{color:var(--dim)}
 #lk{width:100%;height:44px;margin:4px 0 2px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
 #ctl{margin-top:8px}#cn{margin:6px 2px 0;font-size:12px;line-height:1.35;color:var(--dim)}#hint{margin:6px 2px 0;font-size:13px;line-height:1.35;color:var(--dim)}#hint b{color:var(--ink);font-weight:600}#lv{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#lv label{font-size:14px;font-weight:600}#lv output{font:800 20px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #layer .chips button{min-height:38px}
-#ovbar{font-size:13px;margin-top:6px;line-height:1.3}
+#ovbar{font-size:13px;margin-top:6px;line-height:1.3}#ovmsg:not(:empty)+#ovact,#ovmsg:not(:empty)~#ovkey{margin-top:4px}#ovmsg:not(:empty){display:block}
 #ovbar i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 0;vertical-align:-1px}#ovbar i+i,#ovkey i:nth-of-type(2){margin-left:10px}
 .leaflet-top.leaflet-left{margin-top:62px}
 #layer .chips button{font-size:12px}#layer .chips b{font-size:14px}
@@ -57,7 +57,7 @@ small,.dim{color:var(--dim)}
   <div id="map" aria-label="Mapa de Paraguay. Tocá para analizar un lugar."></div>
   <div id="find"><div class="bar"><input id="q" type="search" autocomplete="off" placeholder="Ciudad, barrio, calle o coordenadas" aria-label="Buscar lugar"><button id="gps">GPS</button></div><ul id="hits" hidden></ul></div>
   <div id="layer"><div class="lt"><b>Simulador de crecidas</b><small id="lsub"></small><button id="lmin" aria-expanded="true">Minimizar</button></div>
-    <div class="seg" id="modes" role="group" aria-label="Qué agua simular"><button data-m="asu">Río Paraguay<small>en Asunción</small></button><button data-m="cauce">Ríos y arroyos<small>todo el país</small></button><button data-m="lago">Lagos<small>Ypacaraí, Ypoá…</small></button></div>
+    <div class="seg" id="modes" role="group" aria-label="Qué agua simular"><button data-m="asu">Río Paraguay<small>Gran Asunción</small></button><button data-m="cauce">Ríos y arroyos<small>todo el país</small></button><button data-m="lago">Lagos<small>Ypacaraí, Ypoá…</small></button></div>
     <p id="hint">Pinta en el mapa hasta dónde llegaría el agua. <b>Río Paraguay</b>: según el nivel en el puerto de Asunción. <b>Ríos y arroyos</b>: si suben los cauces cercanos, en cualquier lugar del país. <b>Lagos</b>: si sube un lago.</p>
     <div id="ctl" hidden><select id="lk" aria-label="Lago" hidden></select><div id="lv"><label for="r" id="rl"></label><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div><p id="cn"></p></div>
     <div id="ovbar" hidden><span id="ovmsg"></span><button id="ovact" hidden></button><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
@@ -127,7 +127,7 @@ details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;fo
       <p><b>Terreno.</b> Relieve satelital (Terrain Tiles de AWS, base SRTM de ~30 m). Mide techos y árboles, por eso se usa el punto más bajo a unos 100 m del pin.</p>
       <p><b>Altura sobre el cauce.</b> Se busca en OpenStreetMap el río, arroyo, canal o lago más cercano y se compara tu terreno con el punto más bajo de ese cauce. Arroyos que no están en OpenStreetMap no se ven.</p>
       <p><b>Caudal.</b> Modelo GloFAS (Copernicus) por Open-Meteo, en celdas de unos 5 km: muestra el río principal de la zona, no un arroyo chico. "Alto" es más que el 90 % de los días desde 2000, "Muy alto" más que el 98 %.</p>
-      <p><b>Río en Asunción.</b> Cero de la regla del puerto a 54,04 m sobre el nivel del mar (CEMIT-UNA). Vale solo en el recuadro punteado.</p>
+      <p><b>Río Paraguay.</b> Cero de la regla del puerto de Asunción a 54,04 m sobre el nivel del mar (CEMIT-UNA). El nivel se pasa al mapa hasta 15 km a cada lado del río, desde 50 km río arriba hasta 50 km río abajo de Asunción. A más de 15 km de Asunción se estima con la pendiente del río (unos 3 cm por km río arriba y 2 cm río abajo), así que es aproximado. No tiene en cuenta defensas ni terraplenes. Para otras ciudades hace falta la cota del cero de su regla (DMH, ANNP).</p>
       <p><b>Lagos.</b> Se toma la altura del agua del satélite y se la sube lo que elijas, en un radio de 15 km. Itaipú, Yacyretá y Acaray los regulan las represas.</p>
       <p><b>No incluye</b> desagües que devuelven agua, muros, bombas, obras nuevas ni el efecto de la lluvia intensa en calles.</p>
     </details>
@@ -154,7 +154,7 @@ const ST=[
  {n:'Concepción',r:'Río Paraguay',la:-23.41,lo:-57.44,v:9.04,d:'20 dic',x:'Nivel de desastre: el más alto registrado'},
  {n:'Puerto Antequera',r:'Río Paraguay',la:-24.09,lo:-57.21,v:8.45,d:'20 dic',x:'Nivel de desastre: el más alto registrado'},
  {n:'Puerto Rosario',r:'Río Paraguay',la:-24.45,lo:-57.12,v:8.75,d:'20 dic',x:'Nivel de desastre: el más alto registrado'},
- {n:'Asunción',r:'Río Paraguay',la:-25.275,lo:-57.64,v:8.26,d:'20 dic',x:'DMH: ~8,90 m para el 27. Récord 9,01 m (1983)'},
+ {n:'Asunción',r:'Río Paraguay',la:-25.275,lo:-57.64,z0:54.04,v:8.26,d:'20 dic',x:'DMH: ~8,90 m para el 27. Récord 9,01 m (1983)'},
  {n:'Villeta',r:'Río Paraguay',la:-25.51,lo:-57.58,v:8.15,d:'20 dic',x:'Nivel de desastre. Récord: 8,94 m (1983)'},
  {n:'Alberdi',r:'Río Paraguay',la:-26.18,lo:-58.15,v:8.83,d:'20 dic',x:'Récord: 10,14 m (1992)'},
  {n:'Pilar',r:'Río Paraguay',la:-26.86,lo:-58.31,v:8.28,d:'20 dic',x:'Nivel de desastre. Récord: 10,05 m (1983)'},
@@ -177,7 +177,6 @@ const LK=[
  {n:'Lago de la República (Encarnación)',la:-27.335,lo:-55.86,reg:1}
 ];
 const ASU_LEVELS=[['Hoy 20 dic',8.26],['Para el 27',8.90],['Récord 1983',9.01],['Récord +1',10.01]];
-const ZERO=54.04,BOX={n:-25.16,s:-25.39,w:-57.75,e:-57.5};
 
 const $=i=>document.getElementById(i),R2D=180/Math.PI;
 const es=(v,d=1)=>(+v).toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -221,7 +220,6 @@ const base={
 base['Calles'].addTo(map);L.control.layers(base,null,{position:'topright'}).addTo(map);L.control.scale({imperial:false,position:matchMedia('(min-width:860px)').matches?'bottomright':'topleft'}).addTo(map);
 if(matchMedia('(min-width:860px)').matches)L.control.zoom({position:'topright'}).addTo(map);
 map.attributionControl.setPrefix(false);
-const box=L.rectangle([[BOX.s,BOX.w],[BOX.n,BOX.e]],{color:'#0f1c24',weight:1.5,dashArray:'3 6',fill:false,interactive:false});
 const icon=c=>L.divIcon({className:'pin',iconSize:[30,40],iconAnchor:[15,39],html:`<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 39C9 28 2 23 2 14a13 13 0 0 1 26 0c0 9-7 14-13 25z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>`});
 const pin=L.marker([0,0],{icon:icon('#ff6f59'),draggable:true,keyboard:false});
 const stLayer=L.layerGroup().addTo(map);
@@ -239,6 +237,23 @@ map.on('resize',()=>{clearTimeout(ovT);ovT=setTimeout(overlay,200)});
 map.on('moveend',()=>{clearTimeout(ovT);ovT=setTimeout(overlay,mode==='cauce'?700:150)});
 function ovMsg(s,key,act){$('ovbar').hidden=!s&&!key;$('ovmsg').textContent=s||'';$('ovkey').hidden=!key;const b=$('ovact');b.hidden=!act;if(act){b.textContent=act[0];b.onclick=act[1]}}
 const goAsu=['Ir a Asunción',()=>map.setView([-25.29,-57.62],13)];
+/* ===== río Paraguay a lo largo del cauce =====
+ Cauce de OpenStreetMap de norte a sur (un punto cada ~1,5 km). El nivel se pasa al mapa
+ desde las reglas cuya cota del cero se conoce (z0 en ST, m sobre el nivel del mar).
+ Hoy solo Asunción (CEMIT-UNA). Entre dos reglas conocidas se interpola; fuera de ellas se
+ extiende EXT km con la pendiente del río (UP río arriba, DN río abajo, m por km). */
+const RP=[[-19.604,-57.4419],[-19.6222,-57.4802],[-19.6353,-57.4965],[-19.6667,-57.4912],[-19.6862,-57.4969],[-19.6757,-57.5317],[-19.7211,-57.5557],[-19.7342,-57.6046],[-19.7434,-57.6174],[-19.7387,-57.649],[-19.751,-57.6592],[-19.7519,-57.6446],[-19.7947,-57.6441],[-19.8068,-57.6516],[-19.8246,-57.6716],[-19.8462,-57.7312],[-19.8731,-57.7659],[-19.8949,-57.7789],[-19.9053,-57.7677],[-19.9259,-57.8064],[-19.9596,-57.8518],[-19.9892,-57.8657],[-20.0421,-57.9025],[-20.0195,-57.9366],[-20.0209,-57.9535],[-20.0568,-57.9795],[-20.0619,-58.0313],[-20.0988,-58.0436],[-20.1089,-58.0925],[-20.1457,-58.1156],[-20.1522,-58.1333],[-20.1528,-58.1527],[-20.1625,-58.1673],[-20.18,-58.1624],[-20.1802,-58.1354],[-20.1925,-58.1215],[-20.2151,-58.1547],[-20.2288,-58.1649],[-20.2595,-58.1622],[-20.2718,-58.1435],[-20.249,-58.119],[-20.2545,-58.096],[-20.2792,-58.0891],[-20.3227,-58.1023],[-20.3555,-58.0934],[-20.3864,-58.0749],[-20.3988,-58.0438],[-20.4004,-58.0222],[-20.4355,-57.9985],[-20.4839,-58.016],[-20.5153,-58.0192],[-20.5469,-58.0072],[-20.5616,-57.9952],[-20.5781,-57.998],[-20.5965,-58.0104],[-20.6107,-58.0138],[-20.6329,-57.9925],[-20.6426,-57.9705],[-20.6913,-57.99],[-20.7068,-57.976],[-20.7042,-57.9549],[-20.6668,-57.9337],[-20.7326,-57.8673],[-20.75,-57.8687],[-20.7424,-57.9193],[-20.7457,-57.9348],[-20.7916,-57.9618],[-20.8005,-57.9405],[-20.7887,-57.8986],[-20.8163,-57.8651],[-20.834,-57.8552],[-20.8507,-57.8577],[-20.871,-57.9045],[-20.8931,-57.9272],[-20.9045,-57.9226],[-20.9022,-57.9015],[-20.9142,-57.8813],[-20.9386,-57.8747],[-20.9485,-57.8638],[-20.9467,-57.8454],[-20.9339,-57.8296],[-20.9627,-57.8244],[-20.9796,-57.8165],[-21.0461,-57.8687],[-21.0686,-57.8645],[-21.0978,-57.8464],[-21.1375,-57.8644],[-21.1924,-57.8479],[-21.2242,-57.852],[-21.2628,-57.9026],[-21.2807,-57.9216],[-21.3053,-57.8996],[-21.3169,-57.8541],[-21.3311,-57.8535],[-21.3522,-57.8621],[-21.3777,-57.8918],[-21.3991,-57.9061],[-21.4205,-57.9096],[-21.4502,-57.9268],[-21.4771,-57.9303],[-21.4961,-57.9429],[-21.5119,-57.9624],[-21.5406,-57.9676],[-21.5631,-57.9597],[-21.5799,-57.9221],[-21.5963,-57.9147],[-21.6224,-57.9429],[-21.6542,-57.9324],[-21.6653,-57.9214],[-21.6859,-57.8834],[-21.7056,-57.8973],[-21.7283,-57.9339],[-21.7411,-57.9459],[-21.7572,-57.9415],[-21.7735,-57.9087],[-21.8267,-57.9325],[-21.844,-57.9638],[-21.8685,-57.9283],[-21.8827,-57.9128],[-21.8889,-57.9341],[-21.9013,-57.9487],[-21.9166,-57.9356],[-21.9821,-57.9645],[-22.005,-57.9658],[-22.0166,-57.9759],[-22.0281,-57.9988],[-22.0434,-58.0099],[-22.0651,-57.9838],[-22.0902,-57.9938],[-22.1194,-57.9643],[-22.1333,-57.9557],[-22.2159,-57.9755],[-22.236,-57.9602],[-22.2742,-57.9526],[-22.2793,-57.9388],[-22.2673,-57.9046],[-22.2684,-57.8881],[-22.328,-57.8784],[-22.3778,-57.8175],[-22.3964,-57.829],[-22.3977,-57.8496],[-22.4116,-57.8659],[-22.4435,-57.8402],[-22.4846,-57.8448],[-22.5123,-57.8307],[-22.5683,-57.8282],[-22.6185,-57.7828],[-22.6498,-57.7721],[-22.664,-57.7836],[-22.6518,-57.8436],[-22.6585,-57.906],[-22.6662,-57.9191],[-22.6855,-57.9357],[-22.7002,-57.9404],[-22.7139,-57.9387],[-22.743,-57.9245],[-22.7602,-57.8859],[-22.7778,-57.8771],[-22.7914,-57.8839],[-22.8088,-57.8376],[-22.8215,-57.809],[-22.8402,-57.8043],[-22.8647,-57.7905],[-22.8933,-57.7991],[-22.907,-57.8211],[-22.9401,-57.7914],[-22.9631,-57.7701],[-23.0039,-57.7832],[-23.0252,-57.7897],[-23.0353,-57.7674],[-23.0528,-57.7389],[-23.0882,-57.7222],[-23.0978,-57.6892],[-23.0902,-57.6426],[-23.1131,-57.6273],[-23.1357,-57.642],[-23.176,-57.6237],[-23.1897,-57.6101],[-23.213,-57.5473],[-23.2388,-57.538],[-23.28,-57.492],[-23.3185,-57.489],[-23.3379,-57.5192],[-23.3709,-57.4955],[-23.3884,-57.4841],[-23.4003,-57.4571],[-23.4438,-57.4419],[-23.4708,-57.4438],[-23.5088,-57.4589],[-23.5209,-57.4691],[-23.5427,-57.4744],[-23.5838,-57.4574],[-23.6379,-57.4235],[-23.662,-57.3959],[-23.6734,-57.3747],[-23.6779,-57.3469],[-23.6929,-57.3247],[-23.7106,-57.3091],[-23.7168,-57.2785],[-23.7282,-57.2617],[-23.7608,-57.257],[-23.7671,-57.2742],[-23.7881,-57.2522],[-23.8067,-57.249],[-23.8322,-57.2685],[-23.8472,-57.2749],[-23.8681,-57.2535],[-23.8858,-57.2642],[-23.8952,-57.2984],[-23.9263,-57.2981],[-23.939,-57.2775],[-24.0077,-57.2124],[-23.9881,-57.2146],[-23.9835,-57.2409],[-23.9567,-57.2296],[-23.9704,-57.2256],[-23.9824,-57.2055],[-24.0146,-57.2181],[-24.028,-57.2531],[-24.0382,-57.2651],[-24.0519,-57.255],[-24.0647,-57.2221],[-24.0801,-57.2086],[-24.1249,-57.2515],[-24.1362,-57.2764],[-24.1547,-57.2764],[-24.1723,-57.2513],[-24.2061,-57.2376],[-24.2081,-57.2213],[-24.2406,-57.2028],[-24.2946,-57.2035],[-24.3122,-57.1799],[-24.3426,-57.1671],[-24.3576,-57.1646],[-24.3811,-57.1797],[-24.401,-57.1794],[-24.4172,-57.1684],[-24.4459,-57.1518],[-24.4714,-57.1617],[-24.4823,-57.1935],[-24.4976,-57.191],[-24.5227,-57.164],[-24.5421,-57.1667],[-24.5599,-57.1923],[-24.5823,-57.1902],[-24.5979,-57.174],[-24.61,-57.1596],[-24.6607,-57.175],[-24.6871,-57.1712],[-24.6989,-57.1937],[-24.6949,-57.2225],[-24.7104,-57.2354],[-24.7365,-57.2249],[-24.8068,-57.2625],[-24.8263,-57.295],[-24.8392,-57.3017],[-24.8529,-57.2887],[-24.8626,-57.2545],[-24.8864,-57.2598],[-24.9038,-57.2169],[-24.9242,-57.2175],[-24.9366,-57.2379],[-24.9195,-57.277],[-24.9393,-57.3077],[-24.9699,-57.3131],[-25.0022,-57.33],[-25.0658,-57.383],[-25.0619,-57.4014],[-25.0711,-57.4141],[-25.0888,-57.4241],[-25.1054,-57.459],[-25.098,-57.4876],[-25.1026,-57.5175],[-25.1193,-57.5331],[-25.1443,-57.5421],[-25.1638,-57.5372],[-25.1811,-57.5443],[-25.1923,-57.5556],[-25.2412,-57.5939],[-25.2557,-57.6293],[-25.281,-57.669],[-25.3171,-57.6736],[-25.3594,-57.6597],[-25.3823,-57.6419],[-25.3979,-57.6008],[-25.4216,-57.5779],[-25.4431,-57.5547],[-25.4705,-57.5606],[-25.4921,-57.5688],[-25.5044,-57.5779],[-25.5369,-57.5699],[-25.5593,-57.5737],[-25.5706,-57.5827],[-25.5689,-57.6049],[-25.5912,-57.6051],[-25.6165,-57.6176],[-25.6148,-57.636],[-25.596,-57.6576],[-25.5964,-57.6741],[-25.6523,-57.6705],[-25.6609,-57.6909],[-25.6441,-57.7209],[-25.6531,-57.7434],[-25.7005,-57.7676],[-25.71,-57.7562],[-25.7076,-57.7312],[-25.7251,-57.7331],[-25.7419,-57.764],[-25.7595,-57.7765],[-25.7616,-57.793],[-25.7509,-57.8163],[-25.7816,-57.8192],[-25.8102,-57.7965],[-25.8249,-57.7966],[-25.8475,-57.8163],[-25.8506,-57.8423],[-25.858,-57.8585],[-25.8823,-57.863],[-25.9023,-57.8392],[-25.9156,-57.8368],[-25.9323,-57.879],[-25.9455,-57.8901],[-25.9607,-57.8953],[-25.9873,-57.8534],[-26.0022,-57.8494],[-26.021,-57.8993],[-26.037,-57.9258],[-26.0502,-57.9327],[-26.062,-57.9435],[-26.1074,-58.0243],[-26.1125,-58.0416],[-26.1085,-58.0616],[-26.1118,-58.0847],[-26.1322,-58.0983],[-26.1523,-58.1193],[-26.1864,-58.1197],[-26.1787,-58.1445],[-26.1827,-58.1598],[-26.2001,-58.1405],[-26.2178,-58.1077],[-26.2415,-58.1105],[-26.2653,-58.164],[-26.2858,-58.1679],[-26.3105,-58.1551],[-26.345,-58.1567],[-26.3634,-58.1749],[-26.3668,-58.1896],[-26.3776,-58.2107],[-26.403,-58.2224],[-26.4225,-58.2154],[-26.4531,-58.1814],[-26.4646,-58.2286],[-26.4816,-58.2303],[-26.4893,-58.2122],[-26.5024,-58.2073],[-26.5242,-58.2224],[-26.5485,-58.2171],[-26.5604,-58.1998],[-26.5947,-58.1932],[-26.6208,-58.2097],[-26.6452,-58.19],[-26.6549,-58.2152],[-26.6423,-58.2456],[-26.6562,-58.2637],[-26.6766,-58.2552],[-26.7193,-58.2558],[-26.7508,-58.2465],[-26.7628,-58.2601],[-26.7559,-58.2907],[-26.7891,-58.2823],[-26.8076,-58.3094],[-26.806,-58.3277],[-26.8201,-58.3359],[-26.836,-58.3233],[-26.8511,-58.3182],[-26.8697,-58.3252],[-26.8714,-58.3458],[-26.8642,-58.3702],[-26.8922,-58.3849],[-26.9219,-58.4428],[-26.9324,-58.4748],[-26.926,-58.5024],[-26.9777,-58.4721],[-26.9925,-58.4681],[-27.0052,-58.4769],[-26.9953,-58.5017],[-27.0039,-58.5196],[-27.0399,-58.4996],[-27.0628,-58.5164],[-27.042,-58.5201],[-27.0345,-58.5358],[-27.0363,-58.5571],[-27.0642,-58.5541],[-27.1089,-58.5549],[-27.1133,-58.624],[-27.1293,-58.6509],[-27.1625,-58.6624],[-27.1848,-58.6621],[-27.1955,-58.6508],[-27.2151,-58.6046],[-27.2302,-58.5925],[-27.2645,-58.5951],[-27.2813,-58.6076],[-27.3083,-58.6122]],RPC=[0],UP=.03,DN=.02,EXT=50,LAT=15;
+const dkm=(a,b)=>Math.hypot((a[1]-b[1])*Math.cos((a[0]+b[0])/2/R2D),a[0]-b[0])*111.32;
+for(let i=1;i<RP.length;i++)RPC.push(RPC[i-1]+dkm(RP[i-1],RP[i]));
+const RPS=RP.slice(1).map((_,i)=>i);
+function rpProj(la,lo,segs){let best=1e9,bc=0;const k=Math.cos(la/R2D)*111.32;
+  for(const i of segs){const a=RP[i],b=RP[i+1],ax=(a[1]-lo)*k,ay=(a[0]-la)*111.32,dx=(b[1]-a[1])*k,dy=(b[0]-a[0])*111.32,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=t<0?0:t>1?1:t;const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<best){best=d;bc=RPC[i]+t*(RPC[i+1]-RPC[i])}}
+  return[bc,best]}
+const ASU=ST.find(s=>s.n==='Asunción'),RG=ST.filter(s=>s.r==='Río Paraguay'&&s.z0).map(s=>({n:s.n,c:rpProj(s.la,s.lo,RPS)[0],w:s.z0+s.v})).sort((a,b)=>a.c-b.c);
+function rpWS(c){const d=asuLv-ASU.v;let i=0;while(i<RG.length&&RG[i].c<c)i++;
+  if(i>0&&i<RG.length){const a=RG[i-1],b=RG[i];return{w:a.w+(b.w-a.w)*(c-a.c)/(b.c-a.c)+d,ap:Math.min(c-a.c,b.c-c)>15}}
+  const g=RG[i?i-1:0],x=c-g.c;if(Math.abs(x)>EXT)return null;return{w:g.w+d-(x>0?DN*x:UP*x),ap:Math.abs(x)>15}}
+function rioAt(la,lo){const[c,dl]=rpProj(la,lo,RPS);if(dl>LAT)return null;const r=rpWS(c);if(r)r.dl=dl;return r}
 function smooth(A,W,H){const O=new Float32Array(A.length).fill(NaN);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const v=A[Y*W+X];if(v===v){s+=v;n++}}if(n>=5)O[y*W+x]=s/n}return O}
 function minF(E,W,H,r){if(!r)return E;const T=new Float32Array(E.length),O=new Float32Array(E.length);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=1/0;for(let k=Math.max(0,x-r);k<=Math.min(W-1,x+r);k++){const v=E[y*W+k];if(v<m)m=v}T[y*W+x]=m}
@@ -284,11 +299,15 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
   for(let y=0;y<H;y++)LA[y]=wlat(pb.y+y*st+st/2,Z);for(let x=0;x<W;x++)LO[x]=wlon(pb.x+x*st+st/2,Z);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)E[y*W+x]=samp((pb.x+x*st+st/2)*f,(pb.y+y*st+st/2)*f,tz);
   const cm=st*156543.03*Math.cos(map.getCenter().lat/R2D)/2**Z,mr=Math.max(0,Math.min(6,Math.round(90/cm))),M=minF(E,W,H,mr);
-  const Hh=new Float32Array(W*H).fill(NaN);
-  if(mode==='asu'){const w=ZERO+asuLv;let any=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(LA[y]<=BOX.n&&LA[y]>=BOX.s&&LO[x]>=BOX.w&&LO[x]<=BOX.e){Hh[y*W+x]=M[y*W+x]-w;any=1}
-    if(!any){ovC.width=ovC.height=1;ovMsg('El nivel del río Paraguay solo se puede simular en el recuadro de Asunción. Para otras zonas usá Ríos y arroyos.',0,goAsu);return}}
-  else if(mode==='lago'){if(!lake){ovMsg('Elegí un lago arriba de la barra.');return}const w=lake.s+lagoD,k=Math.cos(lake.la/R2D);
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(LA[y]-lake.la,(LO[x]-lake.lo)*k)*111320;if(d<15000)Hh[y*W+x]=M[y*W+x]-w}}
+  const Hh=new Float32Array(W*H).fill(NaN);let apx='';
+  if(mode==='asu'){const b=map.getBounds(),pl=LAT/111.32,po=pl/Math.cos(b.getCenter().lat/R2D),s0=b.getSouth()-pl,n0=b.getNorth()+pl,w0=b.getWest()-po,e0=b.getEast()+po;
+    const segs=RPS.filter(i=>{const a=RP[i],c=RP[i+1];return Math.max(a[0],c[0])>=s0&&Math.min(a[0],c[0])<=n0&&Math.max(a[1],c[1])>=w0&&Math.min(a[1],c[1])<=e0});
+    let any=0;const Ms=minF(E,W,H,Math.min(mr,Math.round(40/cm)));
+    if(segs.length)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const[c,dl]=rpProj(LA[y],LO[x],segs);if(dl>LAT)continue;const r=rpWS(c);if(!r)continue;Hh[y*W+x]=Ms[y*W+x]-r.w;any=1}
+    if(!any){ovC.width=ovC.height=1;ovMsg(segs.length?'En esta parte del río Paraguay todavía falta la cota del cero de la regla, así que su nivel no se puede pasar al mapa. Por ahora se simula hasta 50 km río arriba y río abajo de Asunción.':'El río Paraguay no pasa por esta zona.',0,['Usar Ríos y arroyos',()=>setMode('cauce')]);return}
+    const cc=map.getCenter(),rc=rioAt(cc.lat,cc.lng);if(rc&&rc.ap)apx='Lejos de Asunción el nivel es aproximado.';Hh.set(smooth(Hh,W,H))}
+  else if(mode==='lago'){if(!lake){ovMsg('Elegí un lago arriba de la barra.');return}const w=lake.s+lagoD,k=Math.cos(lake.la/R2D),Ms=minF(E,W,H,Math.min(mr,Math.round(40/cm)));
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(LA[y]-lake.la,(LO[x]-lake.lo)*k)*111320;if(d<15000)Hh[y*W+x]=Ms[y*W+x]-w}}
   else{let ok=0;
     if(Z>=13&&Date.now()-osmDown>120000){const b=map.getBounds(),q=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()],pad=.25*(q[2]-q[0]);
       let F=null;if(osmCache&&osmCache.b[0]<=q[0]&&osmCache.b[1]<=q[1]&&osmCache.b[2]>=q[2]&&osmCache.b[3]>=q[3])F=osmCache.F;
@@ -307,15 +326,14 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
   const I=new ImageData(W,H),d=I.data;
   for(let i=0;i<W*H;i++){const h=Hh[i];if(h!==h)continue;const o=i*4;if(h<=0){d[o]=30;d[o+1]=120;d[o+2]=200;d[o+3]=150}else if(h<=2){d[o]=240;d[o+1]=165;d[o+2]=42;d[o+3]=130}}
   ovC.width=W;ovC.height=H;ctx.putImageData(I,0,0);ovC.style.width=sz.x+'px';ovC.style.height=sz.y+'px';
-  L.DomUtil.setPosition(ovC,map.containerPointToLayerPoint([0,0]));ovC.style.opacity=1;ovMsg('',1)}
+  L.DomUtil.setPosition(ovC,map.containerPointToLayerPoint([0,0]));ovC.style.opacity=1;ovMsg(apx,1)}
 
 /* control de la capa */
 const MODES={
- asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:ASU_LEVELS,n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto.'},
+ asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:ASU_LEVELS,n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto, hasta 50 km río arriba y río abajo. No incluye defensas ni terraplenes.'},
  cauce:{l:'Subida del agua sobre el cauce',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Pinta lo que queda a esa altura o menos sobre el cauce al que desagua cada lugar. Con el mapa lejos se ven los ríos grandes; al acercarlo, también los arroyos. Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
  lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',.5],['Fuerte',1],['Extrema',2]],n:''}};
 function setMode(m){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
-  if(m==='asu'){map.hasLayer(box)||box.addTo(map)}else box.remove();
   const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;lsub();if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
   if(m==='asu'&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
   $('lk').hidden=m!=='lago';
@@ -355,7 +373,6 @@ function qChart(svg,F,big){const W=svg.clientWidth||300,H=svg.clientHeight||(big
 
 /* ===== lugar ===== */
 let last=null,run=0,label='';
-function inBox(la,lo){return la<=BOX.n&&la>=BOX.s&&lo>=BOX.w&&lo<=BOX.e}
 function head(s,h,t){$('say').dataset.s=s||'';$('h').textContent=h;$('t').textContent=t}
 function verdict(){const p=last;if(!p)return;const fx=[];
   if(p.n)fx.push(['Lugar',p.n]);fx.push(['Terreno en el pin',p.z==null?'—':es(p.z,0)+' m'],['Más bajo a 100 m',p.zl==null?'—':es(p.zl,0)+' m']);
@@ -363,9 +380,10 @@ function verdict(){const p=last;if(!p)return;const fx=[];
   if(p.c){fx.push(['Cauce más cercano',p.c.dem?'Calculado con el relieve':(p.c.name?p.c.name:p.c.k+' sin nombre')+', a '+km(p.c.d)]);if(p.c.hand!=null)fx.push(['Sobre ese cauce',(p.c.hand<0?'−':'')+es(Math.abs(p.c.hand),1)+' m'])}
   if(p.c&&p.c.hand!=null){const a=p.c.hand;s=a<=2?3:a<=5?2:1;h=a<=2?'Al nivel del cauce':a<=5?'Zona baja junto a un cauce':'Por encima del cauce cercano';
     t=`El terreno está ${es(Math.abs(a),1)} m ${a<0?'por debajo':'por encima'} ${p.c.dem?'del cauce al que desagua (calculado con el relieve)':'de '+(p.c.name||'un '+p.c.k)+' ('+km(p.c.d)+')'}.`}
-  if(inBox(p.la,p.lo)&&p.zl!=null){const g=p.zl-ZERO-asuLv,g0=p.zl-ZERO-ASU_LEVELS[0][1];fx.push(['Sobre el río Paraguay ('+es(asuLv,2)+' m)',(g<0?'−':'')+es(Math.abs(g),1)+' m']);
+  const rw=mode==='asu'&&p.zl!=null&&rioAt(p.la,p.lo);
+  if(rw){const g=p.zl-rw.w,g0=g+asuLv-ASU.v;fx.push(['Sobre el río Paraguay ('+es(asuLv,2)+' m)',(g<0?'−':'')+es(Math.abs(g),1)+' m']);
     const s2=g<=0?4:g<=2?3:g<=10?2:1;if(s2>=s||g<=10){s=Math.max(s,s2);h=g<=0?'El río llega a este nivel':g<=2?'Puede llegar el río':g<=10?'Zona dudosa frente al río':h}
-    t=(g<=0?`Con ${es(asuLv,2)} m en el puerto, el río queda ${es(-g,1)} m por encima de este terreno.`:`Con ${es(asuLv,2)} m en el puerto, al río le faltan ${es(g,1)} m para llegar acá.`)+(g0>0&&asuLv!==ASU_LEVELS[0][1]?` Desde los 8,26 m de hoy faltan ${es(g0,1)} m.`:'')+' '+t}
+    t=(g<=0?`Con ${es(asuLv,2)} m en el puerto, el río queda ${es(-g,1)} m por encima de este terreno.`:`Con ${es(asuLv,2)} m en el puerto, al río le faltan ${es(g,1)} m para llegar acá.`)+(g0>0&&asuLv!==ASU.v?` Desde los ${es(ASU.v,2)} m de hoy faltan ${es(g0,1)} m.`:'')+(rw.ap?' Lejos de Asunción es aproximado.':'')+' '+t}
   if(p.f&&p.f.s>=2){s=Math.max(s,p.f.s);t+=` Caudal de la zona: ${SN[p.f.s].toLowerCase()} hacia el ${fd(p.f.pd)}.`}
   if(p.rain!=null&&p.rain>=60)t+=` Lluvia de 7 días: ${es(p.rain,0)} mm.`;
   if(!p.c&&p.cerr&&h==='Lejos de ríos y arroyos mapeados'){h='Sin datos del cauce cercano';if(!t)t='No respondió el servicio de ríos y arroyos (OpenStreetMap). Probá de nuevo en un rato; la capa de agua del mapa sí funciona.'}
@@ -448,5 +466,5 @@ $('lk').onchange=async()=>{const v=$('lk').value;if(v==='')return;const l=LK[+v]
 const hs=location.hash.slice(1).split(',').map(Number);
 if(hs.length>=2&&hs.every(v=>v===v)&&coords(hs[0]+','+hs[1]))goTo(hs[0],hs[1],'',hs[2]||15);
 /* al abrir: río Paraguay en Asunción; con un link a un lugar fuera de Asunción, ríos y arroyos */
-setMode(hs.length>=2&&hs.every(v=>v===v)&&!inBox(hs[0],hs[1])?'cauce':'asu');
+setMode(hs.length>=2&&hs.every(v=>v===v)&&!rioAt(hs[0],hs[1])?'cauce':'asu');
 }</script></body></html>
