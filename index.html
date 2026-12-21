@@ -243,7 +243,7 @@ stDots();
 
 /* ===== capa de agua ===== */
 let mode='off',asuLv=NaN,asuMoved=0,cauceX=2,lagoD=1,lake=null,ovRun=0,ovT=0;
-try{const s=JSON.parse(localStorage.getItem('crec-cfg')||'{}');if(s.cauceX!=null)cauceX=s.cauceX}catch{}
+try{const s=JSON.parse(localStorage.getItem('crec-cfg')||'{}');if(s.cauceX>0)cauceX=s.cauceX}catch{}
 const ovC=L.DomUtil.create('canvas','ov');
 map.getPanes().overlayPane.appendChild(ovC);
 map.on('zoomstart',()=>ovC.style.opacity=0);
@@ -335,7 +335,7 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
   for(let i=0;i<W*H;i++){const h=Hh[i];if(h!==h)continue;const o=i*4;if(K[i]===3){d[o]=15;d[o+1]=28;d[o+2]=36;d[o+3]=(i%W+(i/W|0))%4<2?210:0}else if(K[i]===2){d[o]=150;d[o+1]=95;d[o+2]=205;d[o+3]=140}else if(h<=0){d[o]=30;d[o+1]=120;d[o+2]=200;d[o+3]=150}else if(h<=2){d[o]=240;d[o+1]=165;d[o+2]=42;d[o+3]=130}}
   $('ovkey').innerHTML='<i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba'+(iso?'<i style="background:#965fcd"></i>Bajo, sin conexión a la vista':'')+(edge?'<i style="background:none;border:2px dashed #0f1c24"></i>Hasta acá se calcula':'');
   ovC.width=W;ovC.height=H;ctx.putImageData(I,0,0);ovC.style.width=sz.x+'px';ovC.style.height=sz.y+'px';
-  L.DomUtil.setPosition(ovC,map.containerPointToLayerPoint([0,0]));ovC.style.opacity=1;ovMsg(apx,1)}
+  L.DomUtil.setPosition(ovC,map.containerPointToLayerPoint([0,0]));ovC.style.opacity=1;if(mode==='cauce'&&!cauceX)apx='En +0 m cada río o arroyo está en su nivel normal: solo se ve el cauce. Subí la barra para simular una crecida.';ovMsg(apx,1,mode==='cauce'&&!cauceX?['Probar +3 m',()=>{$('r').value=3;$('r').oninput()}]:null)}
 
 /* control de la capa */
 const MODES={
