@@ -59,7 +59,7 @@ small,.dim{color:var(--dim)}
   <div id="layer"><div class="lt"><b>Simulador de crecidas</b><small id="lsub"></small><button id="lmin" aria-expanded="true">Minimizar</button></div>
     <div class="seg" id="modes" role="group" aria-label="Qué agua simular"><button data-m="asu">Río Paraguay<small>Gran Asunción</small></button><button data-m="cauce">Ríos y arroyos<small>todo el país</small></button><button data-m="lago">Lagos<small>Ypacaraí, Ypoá…</small></button></div>
     <p id="hint">Pinta en el mapa hasta dónde llegaría el agua. <b>Río Paraguay</b>: según el nivel en el puerto de Asunción. <b>Ríos y arroyos</b>: si suben los cauces cercanos, en cualquier lugar del país. <b>Lagos</b>: si sube un lago.</p>
-    <div id="ctl" hidden><select id="lk" aria-label="Lago" hidden></select><div id="lv"><label for="r" id="rl"></label><span id="tag"></span><output id="o"></output></div><input id="r" type="range"><div class="chips" id="chips"></div><p id="cn"></p></div>
+    <div id="ctl" hidden><select id="lk" aria-label="Lago" hidden></select><div id="lv"><label for="r" id="rl"></label><span id="tag"></span><output id="o"></output></div><div id="rw"><i id="rm" hidden></i><input id="r" type="range"></div><div class="chips" id="chips"></div><p id="cn"></p></div>
     <div id="ovbar" hidden><span id="ovmsg"></span><button id="ovact" hidden></button><span id="ovkey"><i style="background:#1e78c8"></i>Llega el agua<i style="background:#f0a52a"></i>Hasta 2 m arriba</span></div>
   </div>
 </main>
@@ -95,7 +95,8 @@ svg.ch{display:block;width:100%;height:170px}svg.ch text{font:12px Inter,sans-se
 .rain div{flex:1;background:#3d8fd1;border-radius:2px 2px 0 0;min-height:1px;position:relative}
 .rainx{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:2px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.seg button{flex:1 1 auto;padding:0 10px;font-size:14px}
-input[type=range]{width:100%;height:40px;margin:2px 0;-webkit-appearance:none;appearance:none;background:none;touch-action:none;cursor:pointer}
+#rw{position:relative}#rm{position:absolute;top:50%;width:4px;height:18px;margin:-9px 0 0 -2px;border-radius:2px;background:#1f9d4c;left:calc(15px + (100% - 30px)*var(--p,0));pointer-events:none}#rm::after{content:"hoy";position:absolute;top:17px;left:50%;transform:translateX(-50%);font:700 10px/1 Inter,sans-serif;color:light-dark(#146c2e,#7fd99a)}
+input[type=range]{position:relative;width:100%;height:40px;margin:2px 0;-webkit-appearance:none;appearance:none;background:none;touch-action:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--deep);border:3px solid #fff;box-shadow:0 1px 5px #0006}
@@ -342,7 +343,7 @@ const MODES={
  cauce:{l:'Cuánto sube cada río o arroyo',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Esta capa no tiene nivel real: +0 m es cada río o arroyo en su nivel normal (el del relieve del satélite) y la barra lo sube esos metros. No es la regla de Asunción. Pinta lo que queda a esa altura o menos sobre el cauce al que desagua cada lugar. Con el mapa lejos se ven los ríos grandes; al acercarlo, también los arroyos. Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
  lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',.5],['Fuerte',1],['Extrema',2]],n:''}};
 function setMode(m,keep){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
-  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;lsub();if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=(typeof c.chips==='function'?c.chips():c.chips).map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
+  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;lsub();if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;$('rm').hidden=m!=='asu';if(m==='asu')$('rm').style.setProperty('--p',(ASU.v-c.min)/(c.max-c.min));r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=(typeof c.chips==='function'?c.chips():c.chips).map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
   if(m==='asu'&&!keep&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
   $('lk').hidden=m!=='lago';lsub();
   overlay();if(last)verdict()}
@@ -351,8 +352,8 @@ const MN={asu:'Río Paraguay',cauce:'Ríos y arroyos',lago:'Lago'};
 function lsub(){const c=MODES[mode],mini=$('layer').classList.contains('mini'),hoy=mode==='asu'&&Math.abs(asuLv-ASU.v)<.005,tg=$('tag');tg.className=hoy?'hoy':'sim';tg.textContent=hoy?'Nivel real':'Simulación';for(const b of $('chips').children)b.setAttribute('aria-pressed',c?Math.abs(+b.value-c.get())<.005:false);
   $('lsub').textContent=!c?'Elegí qué agua simular':mini?MN[mode]+' · '+c.fmt(c.get())+(hoy?' · real':' · simulación'):hoy?'Último dato DMH: '+ASU.d:mode==='asu'?'Real: '+es(ASU.v,2)+' m ('+ASU.d+')':mode==='cauce'?'Sin nivel real: simulación':'Mové la barra para subir el agua'}
 $('lmin').onclick=()=>{const m=$('layer').classList.toggle('mini');$('lmin').textContent=m?'Abrir':'Minimizar';$('lmin').setAttribute('aria-expanded',!m);lsub()};
-let rt=0;$('r').oninput=()=>{const c=MODES[mode];let v=+$('r').value;if(mode==='asu'){asuMoved=1;if(Math.abs(v-ASU.v)<.06&&v!==ASU.v){v=ASU.v;$('r').value=v;navigator.vibrate?.(10)}}c.set(v);$('o').textContent=c.fmt(c.get());lsub();clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({cauceX}))}catch{}};
-$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('r').value=b.value;$('r').oninput()};
+let rt=0;$('r').oninput=()=>{const c=MODES[mode];let v=+$('r').value;if(mode==='asu'){asuMoved=1;if(Math.abs(v-ASU.v)<.12&&v!==ASU.v){v=ASU.v;$('r').value=v;navigator.vibrate?.(10)}}c.set(v);$('o').textContent=c.fmt(c.get());lsub();clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({cauceX}))}catch{}};
+$('r').onchange=$('r').oninput;$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('r').value=b.value;$('r').oninput()};
 
 /* ===== pronósticos (Open-Meteo) ===== */
 const FL='https://flood-api.open-meteo.com/v1/flood';
