@@ -287,14 +287,17 @@ function hand(E,W,H,T){const n=W*H,F=new Float32Array(n),P=new Int32Array(n).fil
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(seen[j])continue;seen[j]=1;F[j]=Math.max(E[j],F[i]);P[j]=i;push(j,F[j])}}
   const A=new Float32Array(n).fill(1);for(let t=k-1;t>=0;t--){const i=ord[t];if(P[i]>=0)A[P[i]]+=A[i]}
   const S=new Float32Array(n).fill(NaN);for(let t=0;t<k;t++){const i=ord[t];S[i]=A[i]>=T?F[i]:P[i]>=0?S[P[i]]:NaN}
-  return S}
+  S.F=F;return S}
 /* red de cauces en zoom <=12 alrededor de un punto (px del mundo en ese zoom), en un cuadro de al menos ~1000 px */
 const DC=new Map();
 async function demGrid(Zc,cx,cy,half){const stc=3,k=Zc+'/'+Math.round(cx/200)+'/'+Math.round(cy/200)+'/'+Math.round(half/100);if(DC.has(k))return DC.get(k);
   const x0=cx-half,y0=cy-half,N=Math.ceil(2*half/stc);await ensure(Zc,x0,y0,x0+2*half,y0+2*half);
   const E=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=samp(x0+x*stc+stc/2,y0+y*stc+stc/2,Zc);E[y*N+x]=v===v?v:1e4}
   const cmc=stc*156543.03*Math.cos(wlat(cy,Zc)/R2D)/2**Zc,S=hand(minF(E,N,N,Math.max(0,Math.min(6,Math.round(90/cmc)))),N,N,Math.max(40,3/(cmc/1000)**2));
-  const g={Zc,x0,y0,stc,N,S,at:(px,py)=>{const x=Math.floor((px-x0)/stc),y=Math.floor((py-y0)/stc);return x<0||y<0||x>=N||y>=N?NaN:S[y*N+x]}};
+  /* altura de cada celda sobre el cauce al que desagua, con el mismo relieve (relleno de pozos) que la red: 0 en los cauces */
+  const Hd=new Float32Array(N*N);for(let i=0;i<N*N;i++)Hd[i]=S[i]===S[i]?Math.max(0,S.F[i]-S[i]):NaN;
+  const g={Zc,x0,y0,stc,N,S,at:(px,py)=>{let u=(px-x0)/stc-.5,v=(py-y0)/stc-.5;if(u<0||v<0||u>N-1||v>N-1)return NaN;const i=Math.min(N-2,u|0),j=Math.min(N-2,v|0),a=u-i,b=v-j,k=j*N+i,c=[Hd[k],Hd[k+1],Hd[k+N],Hd[k+N+1]];
+    if(c.some(z=>z!==z))return Hd[Math.round(v)*N+Math.round(u)];return(c[0]*(1-a)+c[1]*a)*(1-b)+(c[2]*(1-a)+c[3]*a)*b}};
   DC.set(k,g);if(DC.size>6)DC.delete(DC.keys().next().value);return g}
 async function demS(Z,st,pb,W,H){const Zc=Math.min(Z,12),sc=2**(Zc-Z),vw=W*st*sc,vh=H*st*sc,half=Math.min(950,Math.max(vw,vh,700)*.8);
   const g=await demGrid(Zc,(pb.x+W*st/2)*sc,(pb.y+H*st/2)*sc,half),O=new Float32Array(W*H);
@@ -335,7 +338,7 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
         if(n){chamfer(D,S,W,H);const lim=1500/cm;for(let i=0;i<W*H;i++)if(D[i]<=lim)Hh[i]=M[i]-S[i]-cauceX;ok=1}}}
     if(!ok){ovMsg('Calculando cauces con el relieve…');await new Promise(r=>setTimeout(r,20));if(id!==ovRun)return;
       let S;try{S=await demS(Z,st,pb,W,H)}catch(e){if(id===ovRun){ovC.width=ovC.height=1;ovMsg('No cargó el relieve. Revisá la conexión.')}return}
-      if(id!==ovRun)return;for(let i=0;i<W*H;i++)if(S[i]===S[i])Hh[i]=M[i]-S[i]-cauceX}
+      if(id!==ovRun)return;for(let i=0;i<W*H;i++)if(S[i]===S[i])Hh[i]=S[i]-cauceX}
     Hh.set(smooth(Hh,W,H))}
   /* río y lagos: lo bajo que no toca el agua (dentro de lo que se ve) va en violeta; con el río, el borde de la pantalla también cuenta como conectado */
   const K=new Uint8Array(W*H);let iso=0,edge=0;
@@ -353,7 +356,7 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
 /* control de la capa */
 const MODES={
  asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:()=>asuChips(),n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto, hasta 50 km río arriba y río abajo. No incluye defensas ni terraplenes.'},
- cauce:{l:'Cuánto sube cada río o arroyo',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Cada río o arroyo sube esos metros sobre su propio cauce: no es la regla de Asunción. Pinta lo que queda a esa altura o menos sobre el cauce al que desagua cada lugar. Con el mapa lejos se ven los ríos grandes; al acercarlo, también los arroyos. Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
+ cauce:{l:'Cuánto sube cada río o arroyo',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Esta capa no tiene nivel real: +0 m es cada río o arroyo en su nivel normal (el del relieve del satélite) y la barra lo sube esos metros. No es la regla de Asunción. Pinta lo que queda a esa altura o menos sobre el cauce al que desagua cada lugar. Con el mapa lejos se ven los ríos grandes; al acercarlo, también los arroyos. Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
  lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',.5],['Fuerte',1],['Extrema',2]],n:''}};
 function setMode(m,keep){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
   const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;lsub();if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=(typeof c.chips==='function'?c.chips():c.chips).map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
@@ -363,7 +366,7 @@ function setMode(m,keep){mode=m;for(const b of $('modes').children)b.setAttribut
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m===mode?'off':b.dataset.m)};
 const MN={asu:'Río Paraguay',cauce:'Ríos y arroyos',lago:'Lago'};
 function lsub(){const c=MODES[mode],mini=$('layer').classList.contains('mini'),hoy=mode==='asu'&&Math.abs(asuLv-ASU.v)<.005,tg=$('tag');tg.className=hoy?'hoy':'sim';tg.textContent=hoy?'Nivel real':'Simulación';
-  $('lsub').textContent=!c?'Elegí qué agua simular':mini?MN[mode]+' · '+c.fmt(c.get())+(hoy?' · real':' · simulación'):hoy?'Último dato DMH: '+ASU.d:mode==='asu'?'Real: '+es(ASU.v,2)+' m ('+ASU.d+')':'Mové la barra para subir el agua'}
+  $('lsub').textContent=!c?'Elegí qué agua simular':mini?MN[mode]+' · '+c.fmt(c.get())+(hoy?' · real':' · simulación'):hoy?'Último dato DMH: '+ASU.d:mode==='asu'?'Real: '+es(ASU.v,2)+' m ('+ASU.d+')':mode==='cauce'?'Sin nivel real: simulación':'Mové la barra para subir el agua'}
 $('lmin').onclick=()=>{const m=$('layer').classList.toggle('mini');$('lmin').textContent=m?'Abrir':'Minimizar';$('lmin').setAttribute('aria-expanded',!m);lsub()};
 let rt=0;$('r').oninput=()=>{const c=MODES[mode];if(mode==='asu')asuMoved=1;c.set(+$('r').value);$('o').textContent=c.fmt(c.get());lsub();clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({cauceX}))}catch{}};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('r').value=b.value;$('r').oninput()};
@@ -434,8 +437,11 @@ async function analyze(la,lo){const id=++run,P={la,lo,n:label};last=P;tab('lugar
   const pF=glBest(la,lo).catch(()=>[la,lo]).then(g=>flood([g])).then(r=>{P.f=r[0]}).catch(()=>{});
   const pR=rainAt(la,lo).then(r=>{P.rd=r;P.rain=r.precipitation_sum.slice(0,7).reduce((a,b)=>a+(b||0),0)}).catch(()=>{});
   if(!label)J(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=16&accept-language=es`).then(j=>{if(id!==run)return;const a=j.address||{};P.n=[a.road,a.suburb||a.neighbourhood||a.village,a.city||a.town||a.county].filter(Boolean).slice(0,3).join(', ');}).catch(()=>{});
-  await pE;await pC;if(id!==run)return;if(P.c&&P.c.hc!=null&&P.zl!=null)P.c.hand=P.zl-P.c.hc;
-  if(!P.c&&P.zl!=null){try{const sv=await demAt(la,lo);if(id!==run)return;if(sv===sv)P.c={name:'',k:'cauce calculado con el relieve',d:null,hand:P.zl-sv,dem:1}}catch{}}
+  /* OpenStreetMap a veces tarda: a los 6 s se sigue con el relieve y, si después responde, se actualiza */
+  const oH=()=>{if(P.c&&!P.c.dem&&P.c.hc!=null&&P.zl!=null)P.c.hand=P.zl-P.c.hc};
+  await pE;const cOk=await Promise.race([pC.then(()=>1),new Promise(r=>setTimeout(r,6000,0))]);if(id!==run)return;oH();
+  if(!cOk)pC.then(()=>{if(id!==run||!P.done)return;oH();verdict()});
+  if(!P.c){try{const hv=await demAt(la,lo);if(id!==run)return;if(hv===hv&&!P.c)P.c={name:'',k:'cauce calculado con el relieve',d:null,hand:hv,dem:1}}catch{}}
   P.done=1;verdict();
   await Promise.all([pF,pR]);if(id!==run)return;verdict();
   if(P.f){$('lg-q').hidden=false;$('qh').textContent='Caudal del río principal cerca: '+SN[P.f.s].toLowerCase();qChart($('qch'),P.f,1);
