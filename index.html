@@ -128,7 +128,7 @@ details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;fo
       <p><b>Terreno.</b> Relieve satelital (Terrain Tiles de AWS, base SRTM de ~30 m). Mide techos y árboles, por eso se usa el punto más bajo a unos 30 m del pin (en el mapa, a unos 40 m).</p>
       <p><b>Altura sobre el cauce.</b> Con el relieve se calcula hacia qué cauce corre el agua de lluvia desde cada lugar (el «cauce al que desagua») y cuántos metros por encima está. Es el mismo cálculo en el mapa y en el panel. El relieve es del satélite (año 2000): el cauce está en su nivel de entonces, no el de hoy. OpenStreetMap se usa solo para nombrar el cauce mapeado más cercano.</p>
       <p><b>Ríos y arroyos (capa del mapa).</b> Simulación: cada río o arroyo sube los metros que elijas sobre su cauce y se pinta lo que queda por debajo. No usa niveles de hoy. Con el mapa lejos se calculan los ríos grandes; al acercarlo, también arroyos chicos. En zonas muy planas el relieve del satélite puede errar 2 o 3 m.</p>
-      <p><b>Caudal.</b> Modelo GloFAS (Copernicus) por Open-Meteo, en celdas de unos 5 km. Se toma la celda con más caudal cerca del lugar (o de la regla): es el río principal de la zona, no un arroyo chico. "Alto" es más que el 90 % de los días desde 2000, "Muy alto" más que el 98 %.</p>
+      <p><b>Caudal.</b> Modelo GloFAS (Copernicus) por Open-Meteo, en celdas de unos 5 km. Para un lugar se toma la celda con más caudal en unos 10 km a la redonda (para cada regla, la del río donde está). Suele ser el río más grande de la zona; si no hay uno cerca, puede ser un arroyo. El caudal solo sube la alerta si el lugar está a menos de 10 m sobre su cauce. "Alto" es más que el 90 % de los días desde 2000, "Muy alto" más que el 98 %.</p>
       <p><b>Río Paraguay.</b> Cero de la regla del puerto de Asunción a 54,04 m sobre el nivel del mar (CEMIT-UNA). El nivel se pasa al mapa hasta 15 km a cada lado del río, desde 50 km río arriba hasta 50 km río abajo de Asunción. A más de 15 km de Asunción se estima con la pendiente del río (unos 3 cm por km río arriba y 2 cm río abajo), así que es aproximado. Azul: queda por debajo del río y conectado con él en lo que se ve. Violeta: también queda por debajo, pero no se ve conexión con el río (puede llenarse por desagües, lluvia o una conexión fuera de la pantalla). Línea punteada: hasta dónde se calcula; afuera no hay dato, no quiere decir que sea seguro. No tiene en cuenta defensas costeras ni terraplenes (el relieve del satélite no los ve bien): detrás de una defensa el mapa puede mostrar agua que no llega. Para otras ciudades hace falta la cota del cero de su regla (DMH, ANNP).</p>
       <p><b>Lagos.</b> Se toma la altura del agua del satélite y se la sube lo que elijas, en un radio de 15 km (línea punteada). En violeta, lo bajo que no toca el lago. Itaipú, Yacyretá y Acaray los regulan las represas.</p>
       <p><b>No incluye</b> desagües que devuelven agua, muros, bombas, obras nuevas ni el efecto de la lluvia intensa en calles.</p>
@@ -358,7 +358,7 @@ $('r').onchange=$('r').oninput;$('chips').onclick=e=>{const b=e.target.closest('
 /* ===== pronósticos (Open-Meteo) ===== */
 const FL='https://flood-api.open-meteo.com/v1/flood';
 const arr=j=>Array.isArray(j)?j:[j];
-async function glBest(la,lo){const P=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)P.push([la+i*.05,lo+j*.05]);
+async function glBest(la,lo){const P=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)P.push([la+i*.05,lo+j*.05]);
   const r=arr(await J(`${FL}?latitude=${P.map(p=>p[0].toFixed(3))}&longitude=${P.map(p=>p[1].toFixed(3))}&daily=river_discharge&past_days=7&forecast_days=1`));
   const m=x=>{const q=(x?.daily?.river_discharge||[]).filter(v=>v!=null);return q.length?q.reduce((a,b)=>a+b,0)/q.length:-1};let b=0;r.forEach((x,i)=>{if(m(x)>m(r[b]))b=i});return P[b]}
 async function flood(pts){const la=pts.map(p=>p[0].toFixed(4)).join(','),lo=pts.map(p=>p[1].toFixed(4)).join(',');
@@ -403,12 +403,12 @@ function verdict(){const p=last;if(!p||!p.done)return;const fx=[];
   if(mode==='cauce'&&p.hd!=null){const g=p.hd-cauceX;fx.push(['Si los cauces suben +'+es(cauceX)+' m',g<=0?'bajo agua ('+es(-g,1)+' m)':'queda '+es(g,1)+' m arriba']);
     t+=` Simulación: si los ríos y arroyos suben ${es(cauceX)} m, este lugar ${g<=0?`queda ${es(-g,1)} m bajo agua`:`queda ${es(g,1)} m por encima`}.`}
   if(ns&&ns[1]<15&&RS(ns[0])&&p.hd!=null&&p.hd<=10&&s<3){s=3;h='Río muy alto cerca';t+=' La regla cercana está en récord o cerca: los lugares bajos junto al río pueden inundarse aunque el mapa no lo muestre.'}
-  if(p.f&&p.f.s>=2){s=Math.max(s,p.f.s);t+=` Caudal del río principal cerca: ${SN[p.f.s].toLowerCase()} hacia el ${fd(p.f.pd)}.`;if(h==='Lejos de ríos y arroyos mapeados')h='Caudal alto en la zona'}
+  if(p.f&&p.f.s>=2){const alto=p.hd!=null&&p.hd>10;if(!alto){s=Math.max(s,p.f.s);if(h==='Lejos de ríos y arroyos mapeados')h='Caudal alto en la zona'}t+=` Caudal del cauce más grande cerca (modelo): ${SN[p.f.s].toLowerCase()} hacia el ${fd(p.f.pd)}.`+(alto?' Este lugar está a más de 10 m sobre su cauce, así que no le llega directo.':'')}
   if(p.rain!=null&&p.rain>=60)t+=` Lluvia de 7 días: ${es(p.rain,0)} mm.`;
   if(p.zl==null){s=0;h='No cargó la altura del terreno';t='Sin la altura del terreno no puedo compararlo con ríos ni arroyos. Revisá la conexión y tocá de nuevo el lugar. '+t}
   else if(p.hd==null){s=0;h='No se pudo calcular el cauce';t+=' No cargó el relieve de la zona para buscar hacia dónde corre el agua. Probá de nuevo en un rato.'}
   head(s,h,t.trim());
-  if(p.f)fx.push(['Caudal del río principal cerca',p.f.now==null?'—':es(p.f.now,0)+' m³/s']);if(p.rain!=null)fx.push(['Lluvia próximos 7 días',es(p.rain,0)+' mm']);
+  if(p.f)fx.push(['Caudal del cauce más grande cerca (modelo)',p.f.now==null?'—':es(p.f.now,0)+' m³/s']);if(p.rain!=null)fx.push(['Lluvia próximos 7 días',es(p.rain,0)+' mm']);
   $('facts').innerHTML=fx.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');$('lg-facts').hidden=false}
 async function analyze(la,lo){const id=++run,P={la,lo,n:label};last=P;tab('lugar');head(0,label||'Analizando…','Buscando terreno, cauces y pronósticos…');
   $('lg-q').hidden=$('lg-rain').hidden=true;$('facts').innerHTML='';
@@ -423,7 +423,7 @@ async function analyze(la,lo){const id=++run,P={la,lo,n:label};last=P;tab('lugar
   await pE;await pD;if(id!==run)return;
   P.done=1;verdict();
   await Promise.all([pF,pR]);if(id!==run)return;verdict();
-  if(P.f){$('lg-q').hidden=false;$('qh').textContent='Caudal del río principal cerca: '+SN[P.f.s].toLowerCase();qChart($('qch'),P.f,1);
+  if(P.f){$('lg-q').hidden=false;$('qh').textContent='Caudal del cauce más grande cerca (modelo): '+SN[P.f.s].toLowerCase();qChart($('qch'),P.f,1);
     $('qn').textContent=`Metros cúbicos por segundo, del ${fd(P.f.t[0])} al ${fd(P.f.t[P.f.t.length-1])}. Gris: lo que pasó; color: pronóstico con su rango probable. Líneas punteadas: caudal que se supera solo el 10 % y el 2 % de los días desde 2000. Pico pronosticado: ${es(P.f.pk,0)} m³/s el ${fd(P.f.pd)}. Se toma la celda de ~5 km con más caudal a menos de 5 km: es el río principal de la zona, no un arroyo chico.`}
   if(P.rd){const r=P.rd.precipitation_sum,mx=Math.max(20,...r.map(v=>v||0));$('rain').innerHTML=r.map((v,i)=>`<div style="height:${(v||0)/mx*100}%" title="${fd(P.rd.time[i])}: ${es(v||0,0)} mm"></div>`).join('');
     $('rainx').innerHTML=`<span>${fd(P.rd.time[0])}</span><span>máx. ${es(Math.max(...r.map(v=>v||0)),0)} mm/día · total ${es(r.reduce((a,b)=>a+(b||0),0),0)} mm</span><span>${fd(P.rd.time[r.length-1])}</span>`;$('lg-rain').hidden=false}}
