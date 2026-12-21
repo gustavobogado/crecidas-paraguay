@@ -40,7 +40,7 @@ small,.dim{color:var(--dim)}
 #layer .lt b::before{content:"";display:inline-block;width:11px;height:15px;margin-right:6px;vertical-align:-1px;background:#1e78c8;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;clip-path:polygon(50% 0,100% 62%,90% 88%,50% 100%,10% 88%,0 62%)}
 #lk{width:100%;height:44px;margin:4px 0 2px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
 #ctl{margin-top:8px}#cn{margin:6px 2px 0;font-size:12px;line-height:1.35;color:var(--dim)}#hint{margin:6px 2px 0;font-size:13px;line-height:1.35;color:var(--dim)}#hint b{color:var(--ink);font-weight:600}#lv{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#lv label{font-size:14px;font-weight:600;flex:1}#tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;border-radius:99px;white-space:nowrap;align-self:center}#tag.hoy{background:#d7f5df;color:#146c2e}#tag.sim{background:#fde8c8;color:#8a4b00}#lv output{font:800 20px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-#layer .chips button{min-height:38px}
+#layer .chips button{min-height:38px}#layer .chips button[aria-pressed=true]{border-color:#1e78c8;background:light-dark(#e3effa,#16324a);color:var(--ink);box-shadow:inset 0 0 0 1px #1e78c8}
 #ovbar{font-size:13px;margin-top:6px;line-height:1.3}#ovmsg:not(:empty)+#ovact,#ovmsg:not(:empty)~#ovkey{margin-top:4px}#ovmsg:not(:empty){display:block}
 #ovbar i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 0;vertical-align:-1px}#ovkey i:not(:first-child){margin-left:10px}
 .leaflet-top.leaflet-left{margin-top:62px}
@@ -344,14 +344,14 @@ const MODES={
 function setMode(m,keep){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
   const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;lsub();if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=(typeof c.chips==='function'?c.chips():c.chips).map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
   if(m==='asu'&&!keep&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
-  $('lk').hidden=m!=='lago';
+  $('lk').hidden=m!=='lago';lsub();
   overlay();if(last)verdict()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m===mode?'off':b.dataset.m)};
 const MN={asu:'Río Paraguay',cauce:'Ríos y arroyos',lago:'Lago'};
-function lsub(){const c=MODES[mode],mini=$('layer').classList.contains('mini'),hoy=mode==='asu'&&Math.abs(asuLv-ASU.v)<.005,tg=$('tag');tg.className=hoy?'hoy':'sim';tg.textContent=hoy?'Nivel real':'Simulación';
+function lsub(){const c=MODES[mode],mini=$('layer').classList.contains('mini'),hoy=mode==='asu'&&Math.abs(asuLv-ASU.v)<.005,tg=$('tag');tg.className=hoy?'hoy':'sim';tg.textContent=hoy?'Nivel real':'Simulación';for(const b of $('chips').children)b.setAttribute('aria-pressed',c?Math.abs(+b.value-c.get())<.005:false);
   $('lsub').textContent=!c?'Elegí qué agua simular':mini?MN[mode]+' · '+c.fmt(c.get())+(hoy?' · real':' · simulación'):hoy?'Último dato DMH: '+ASU.d:mode==='asu'?'Real: '+es(ASU.v,2)+' m ('+ASU.d+')':mode==='cauce'?'Sin nivel real: simulación':'Mové la barra para subir el agua'}
 $('lmin').onclick=()=>{const m=$('layer').classList.toggle('mini');$('lmin').textContent=m?'Abrir':'Minimizar';$('lmin').setAttribute('aria-expanded',!m);lsub()};
-let rt=0;$('r').oninput=()=>{const c=MODES[mode];if(mode==='asu')asuMoved=1;c.set(+$('r').value);$('o').textContent=c.fmt(c.get());lsub();clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({cauceX}))}catch{}};
+let rt=0;$('r').oninput=()=>{const c=MODES[mode];let v=+$('r').value;if(mode==='asu'){asuMoved=1;if(Math.abs(v-ASU.v)<.06&&v!==ASU.v){v=ASU.v;$('r').value=v;navigator.vibrate?.(10)}}c.set(v);$('o').textContent=c.fmt(c.get());lsub();clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({cauceX}))}catch{}};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('r').value=b.value;$('r').oninput()};
 
 /* ===== pronósticos (Open-Meteo) ===== */
