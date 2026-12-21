@@ -339,7 +339,7 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
 
 /* control de la capa */
 const MODES={
- asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:()=>asuChips(),n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto, hasta 50 km río arriba y río abajo. No incluye defensas ni terraplenes.'},
+ asu:{l:'Río en el puerto de Asunción',get min(){return Math.min(4,Math.floor(ASU.v)-1)},max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:()=>asuChips(),n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto, hasta 50 km río arriba y río abajo. No incluye defensas ni terraplenes.'},
  cauce:{l:'Cuánto sube cada río o arroyo',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Esta capa no tiene nivel real: +0 m es cada río o arroyo en su nivel normal (el del relieve del satélite) y la barra lo sube esos metros. No es la regla de Asunción. Pinta lo que queda a esa altura o menos sobre el cauce al que desagua cada lugar. Con el mapa lejos se ven los ríos grandes; al acercarlo, también los arroyos. Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
  lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',.5],['Fuerte',1],['Extrema',2]],n:''}};
 function setMode(m,keep){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
