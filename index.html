@@ -125,7 +125,7 @@ details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;fo
     <div class="sec"><h3>Capa de agua en el mapa</h3><p class="note" id="ctln" style="margin:0"></p></div>
     <details><summary>Cómo se calcula y qué tan confiable es</summary>
       <p><b>Terreno.</b> Relieve satelital (Terrain Tiles de AWS, base SRTM de ~30 m). Mide techos y árboles, por eso se usa el punto más bajo a unos 30 m del pin (en el mapa, a unos 40 m).</p>
-      <p><b>Altura sobre el cauce.</b> Se busca en OpenStreetMap el río, arroyo, canal o lago más cercano y se compara tu terreno con el punto más bajo de ese cauce. Si OpenStreetMap no tiene ninguno cerca o no responde, se calcula con el relieve hacia qué cauce corre el agua de lluvia desde ese lugar (el «cauce al que desagua»). El relieve es del satélite (año 2000): el cauce está en su nivel de entonces, no el de hoy.</p>
+      <p><b>Altura sobre el cauce.</b> Con el relieve se calcula hacia qué cauce corre el agua de lluvia desde cada lugar (el «cauce al que desagua») y cuántos metros por encima está. Es el mismo cálculo en el mapa y en el panel. El relieve es del satélite (año 2000): el cauce está en su nivel de entonces, no el de hoy. OpenStreetMap se usa solo para nombrar el cauce mapeado más cercano.</p>
       <p><b>Ríos y arroyos (capa del mapa).</b> Simulación: cada río o arroyo sube los metros que elijas sobre su cauce y se pinta lo que queda por debajo. No usa niveles de hoy. Con el mapa lejos se calculan los ríos grandes; al acercarlo, también arroyos chicos. En zonas muy planas el relieve del satélite puede errar 2 o 3 m.</p>
       <p><b>Caudal.</b> Modelo GloFAS (Copernicus) por Open-Meteo, en celdas de unos 5 km. Se toma la celda con más caudal cerca del lugar (o de la regla): es el río principal de la zona, no un arroyo chico. "Alto" es más que el 90 % de los días desde 2000, "Muy alto" más que el 98 %.</p>
       <p><b>Río Paraguay.</b> Cero de la regla del puerto de Asunción a 54,04 m sobre el nivel del mar (CEMIT-UNA). El nivel se pasa al mapa hasta 15 km a cada lado del río, desde 50 km río arriba hasta 50 km río abajo de Asunción. A más de 15 km de Asunción se estima con la pendiente del río (unos 3 cm por km río arriba y 2 cm río abajo), así que es aproximado. Azul: queda por debajo del río y conectado con él en lo que se ve. Violeta: también queda por debajo, pero no se ve conexión con el río (puede llenarse por desagües, lluvia o una conexión fuera de la pantalla). Línea punteada: hasta dónde se calcula; afuera no hay dato, no quiere decir que sea seguro. No tiene en cuenta defensas costeras ni terraplenes (el relieve del satélite no los ve bien): detrás de una defensa el mapa puede mostrar agua que no llega. Para otras ciudades hace falta la cota del cero de su regla (DMH, ANNP).</p>
@@ -241,7 +241,7 @@ function stDots(){stLayer.clearLayers();ST.forEach((s,i)=>{const c=['#6b7b84','#
 stDots();
 
 /* ===== capa de agua ===== */
-let mode='off',asuLv=NaN,asuMoved=0,cauceX=2,lagoD=1,lake=null,ovRun=0,ovT=0,osmCache=null;
+let mode='off',asuLv=NaN,asuMoved=0,cauceX=2,lagoD=1,lake=null,ovRun=0,ovT=0;
 try{const s=JSON.parse(localStorage.getItem('crec-cfg')||'{}');if(s.cauceX!=null)cauceX=s.cauceX}catch{}
 const ovC=L.DomUtil.create('canvas','ov');
 map.getPanes().overlayPane.appendChild(ovC);
@@ -272,12 +272,6 @@ function smooth(A,W,H){const O=new Float32Array(A.length).fill(NaN);for(let y=0;
 function minF(E,W,H,r){if(!r)return E;const T=new Float32Array(E.length),O=new Float32Array(E.length);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=1/0;for(let k=Math.max(0,x-r);k<=Math.min(W-1,x+r);k++){const v=E[y*W+k];if(v<m)m=v}T[y*W+x]=m}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=1/0;for(let k=Math.max(0,y-r);k<=Math.min(H-1,y+r);k++){const v=T[k*W+x];if(v<m)m=v}O[y*W+x]=m}return O}
-function chamfer(D,S,W,H){const s2=Math.SQRT2;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let d=D[i];if(!d)continue;let s=S[i];
-    const t=(j,w)=>{const v=D[j]+w;if(v<d){d=v;s=S[j]}};if(x)t(i-1,1);if(y){t(i-W,1);if(x)t(i-W-1,s2);if(x<W-1)t(i-W+1,s2)}D[i]=d;S[i]=s}
-  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;let d=D[i];if(!d)continue;let s=S[i];
-    const t=(j,w)=>{const v=D[j]+w;if(v<d){d=v;s=S[j]}};if(x<W-1)t(i+1,1);if(y<H-1){t(i+W,1);if(x<W-1)t(i+W+1,s2);if(x)t(i+W-1,s2)}D[i]=d;S[i]=s}}
-/* cauces calculados con el relieve: rellena pozos, arma la red de drenaje y da, para cada celda, la altura del cauce al que desagua */
 function hand(E,W,H,T){const n=W*H,F=new Float32Array(n),P=new Int32Array(n).fill(-1),seen=new Uint8Array(n),ord=new Int32Array(n),hi=new Int32Array(n),hv=new Float32Array(n);let k=0,hs=0;
   const push=(i,v)=>{let c=hs++;while(c>0){const q=(c-1)>>1;if(hv[q]<=v)break;hi[c]=hi[q];hv[c]=hv[q];c=q}hi[c]=i;hv[c]=v};
   const pop=()=>{const r=hi[0],li=hi[--hs],lv=hv[hs];let c=0;for(;;){let a=2*c+1;if(a>=hs)break;if(a+1<hs&&hv[a+1]<hv[a])a++;if(hv[a]>=lv)break;hi[c]=hi[a];hv[c]=hv[a];c=a}hi[c]=li;hv[c]=lv;return r};
@@ -303,7 +297,6 @@ async function demS(Z,st,pb,W,H){const Zc=Math.min(Z,12),sc=2**(Zc-Z),vw=W*st*sc
   const g=await demGrid(Zc,(pb.x+W*st/2)*sc,(pb.y+H*st/2)*sc,half),O=new Float32Array(W*H);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)O[y*W+x]=g.at((pb.x+x*st+st/2)*sc,(pb.y+y*st+st/2)*sc);return O}
 async function demAt(la,lo){const[x,y]=wpx(la,lo,12),g=await demGrid(12,x,y,560);return g.at(x,y)}
-let osmDown=0;
 async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
   if(mode==='off'){ovC.width=ovC.height=1;ovMsg('');return}
   const Z=Math.round(map.getZoom()),need=mode==='cauce'?0:11;
@@ -325,18 +318,8 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
     const cc=map.getCenter(),rc=rioAt(cc.lat,cc.lng);if(rc&&rc.ap)apx='Lejos de Asunción el nivel es aproximado.';Hh.set(smooth(Hh,W,H));conn=2}
   else if(mode==='lago'){if(!lake){ovC.width=ovC.height=1;ovMsg('Elegí un lago arriba de la barra.');return}const w=lake.s+lagoD,k=Math.cos(lake.la/R2D),Ms=minF(E,W,H,Math.min(mr,Math.round(40/cm)));
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(LA[y]-lake.la,(LO[x]-lake.lo)*k)*111320;if(d<15000){const i=y*W+x;Hh[i]=Ms[i]-w;if(Ms[i]<=lake.s+.3)SD[i]=1}}conn=1}
-  else{let ok=0;
-    if(Z>=13&&Date.now()-osmDown>120000){const b=map.getBounds(),q=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()],pad=.25*(q[2]-q[0]);
-      let F=null;if(osmCache&&osmCache.b[0]<=q[0]&&osmCache.b[1]<=q[1]&&osmCache.b[2]>=q[2]&&osmCache.b[3]>=q[3])F=osmCache.F;
-      else{const bb=[q[0]-pad,q[1]-pad,q[2]+pad,q[3]+pad].map(v=>+v.toFixed(4));ovMsg('Buscando ríos y arroyos…');try{F=await osm(`(${bb.join(',')})`,bb);osmCache={b:bb,F}}catch(e){osmDown=Date.now()}}
-      if(id!==ovRun)return;
-      if(F){const rc=document.createElement('canvas');rc.width=W;rc.height=H;const g=rc.getContext('2d',{willReadFrequently:true});g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#000';g.lineWidth=1.3;
-        const P=([la,lo])=>{const[x,y]=wpx(la,lo,Z);return[(x-pb.x)/st,(y-pb.y)/st]};
-        for(const ft of F)for(const l of ft.L){if(l.length<2)continue;g.beginPath();l.forEach((p,i)=>{const[x,y]=P(p);i?g.lineTo(x,y):g.moveTo(x,y)});const cl=l.length>3&&l[0][0]===l[l.length-1][0]&&l[0][1]===l[l.length-1][1];if(ft.poly&&cl){g.closePath();g.fill()}g.stroke()}
-        const A=g.getImageData(0,0,W,H).data,D=new Float32Array(W*H),S=new Float32Array(W*H);let n=0;
-        for(let i=0;i<W*H;i++){if(A[i*4+3]>60){D[i]=0;S[i]=M[i];n++}else D[i]=1e9}
-        if(n){chamfer(D,S,W,H);const lim=1500/cm;for(let i=0;i<W*H;i++)if(D[i]<=lim)Hh[i]=M[i]-S[i]-cauceX;ok=1}}}
-    if(!ok){ovMsg('Calculando cauces con el relieve…');await new Promise(r=>setTimeout(r,20));if(id!==ovRun)return;
+  else{
+    {ovMsg('Calculando cauces con el relieve…');await new Promise(r=>setTimeout(r,20));if(id!==ovRun)return;
       let S;try{S=await demS(Z,st,pb,W,H)}catch(e){if(id===ovRun){ovC.width=ovC.height=1;ovMsg('No cargó el relieve. Revisá la conexión.')}return}
       if(id!==ovRun)return;for(let i=0;i<W*H;i++)if(S[i]===S[i])Hh[i]=S[i]-cauceX}
     Hh.set(smooth(Hh,W,H))}
@@ -407,41 +390,36 @@ function head(s,h,t){$('say').dataset.s=s||'';$('h').textContent=h;$('t').textCo
 function verdict(){const p=last;if(!p||!p.done)return;const fx=[];
   if(p.n)fx.push(['Lugar',p.n]);fx.push(['Terreno en el pin',p.z==null?'—':es(p.z,0)+' m'],['Más bajo a 30 m',p.zl==null?'—':es(p.zl,0)+' m']);
   let s=1,h='Lejos de ríos y arroyos mapeados',t='';
-  if(p.c){fx.push(['Cauce más cercano',p.c.dem?'Calculado con el relieve':(p.c.name?p.c.name:p.c.k+' sin nombre')+', a '+km(p.c.d)]);if(p.c.hand!=null)fx.push(['Sobre ese cauce',(p.c.hand<0?'−':'')+es(Math.abs(p.c.hand),1)+' m'])}
-  if(p.c&&p.c.hand!=null){const a=p.c.hand;s=a<=2?3:a<=5?2:1;h=a<=2?'Al nivel del cauce':a<=5?'Zona baja junto a un cauce':'Por encima del cauce cercano';
-    t=`El terreno está ${es(Math.abs(a),1)} m ${a<0?'por debajo':'por encima'} ${p.c.dem?'del cauce al que desagua, en su nivel normal (calculado con el relieve)':'de '+(p.c.name||(/^(zanja|laguna)/.test(p.c.k)?'una ':'un ')+p.c.k)+' ('+km(p.c.d)+')'}.`}
+  if(p.hd!=null)fx.push(['Sobre el cauce al que desagua',es(p.hd,1)+' m']);if(p.c)fx.push(['Cauce mapeado más cercano',(p.c.name||p.c.k+' sin nombre')+', a '+km(p.c.d)]);
+  if(p.hd!=null){const a=p.hd;s=a<=2?3:a<=5?2:1;h=a<=2?'Al nivel del cauce':a<=5?'Zona baja junto a un cauce':'Por encima del cauce cercano';
+    t=`El terreno está ${es(a,1)} m por encima del cauce al que desagua, en su nivel normal (calculado con el relieve).`+(p.c?` El cauce mapeado más cercano es ${p.c.name||(/^(zanja|laguna)/.test(p.c.k)?'una ':'un ')+p.c.k}, a ${km(p.c.d)}.`:'')}
   const rw=mode==='asu'&&p.zl!=null&&rioAt(p.la,p.lo);
   if(rw){const g=p.zl-rw.w,g0=g+asuLv-ASU.v;fx.push(['Sobre el río Paraguay ('+es(asuLv,2)+' m)',(g<0?'−':'')+es(Math.abs(g),1)+' m']);
     const s2=g<=0?4:g<=2?3:g<=10?2:1;if(s2>=s){s=s2;h=g<=0?'El río llega a este nivel':g<=2?'Puede llegar el río':g<=10?'Zona baja frente al río':h}
     t=(g<=0?`Con ${es(asuLv,2)} m en el puerto, el río queda ${es(-g,1)} m por encima de este terreno.`:`Con ${es(asuLv,2)} m en el puerto, al río le faltan ${es(g,1)} m para llegar acá.`)+(g0>0&&asuLv!==ASU.v?` Desde los ${es(ASU.v,2)} m del ${ASU.d} faltan ${es(g0,1)} m.`:'')+(rw.ap?' Lejos de Asunción es aproximado.':'')+' '+t}
   const ns=ST.filter(x=>x.v!=null).map(x=>[x,dkm([p.la,p.lo],[x.la,x.lo])]).sort((a,b)=>a[1]-b[1])[0];
   if(ns&&ns[1]<25){const[g]=ns,src=g.n.includes('(AR)')?'INA':'DMH';fx.unshift(['Regla de '+g.n+(viejo(g)?' (dato viejo)':' (dato real)'),es(g.v,2)+' m, '+g.d]);t=(viejo(g)?`Último dato, viejo: la regla de ${g.n}`:`Dato real: la regla de ${g.n}`)+` (${g.r.replace(/^R/,'r')}) marca ${es(g.v,2)} m (${src}, ${g.d})${g.x?'. '+g.x:''}. `+t}
-  if(mode==='cauce'&&p.c&&p.c.hand!=null){const g=p.c.hand-cauceX;fx.push(['Si los cauces suben +'+es(cauceX)+' m',g<=0?'bajo agua ('+es(-g,1)+' m)':'queda '+es(g,1)+' m arriba']);
+  if(mode==='cauce'&&p.hd!=null){const g=p.hd-cauceX;fx.push(['Si los cauces suben +'+es(cauceX)+' m',g<=0?'bajo agua ('+es(-g,1)+' m)':'queda '+es(g,1)+' m arriba']);
     t+=` Simulación: si los ríos y arroyos suben ${es(cauceX)} m, este lugar ${g<=0?`queda ${es(-g,1)} m bajo agua`:`queda ${es(g,1)} m por encima`}.`}
-  if(ns&&ns[1]<15&&RS(ns[0])&&p.c&&p.c.hand!=null&&p.c.hand<=10&&s<3){s=3;h='Río muy alto cerca';t+=' La regla cercana está en récord o cerca: los lugares bajos junto al río pueden inundarse aunque el mapa no lo muestre.'}
+  if(ns&&ns[1]<15&&RS(ns[0])&&p.hd!=null&&p.hd<=10&&s<3){s=3;h='Río muy alto cerca';t+=' La regla cercana está en récord o cerca: los lugares bajos junto al río pueden inundarse aunque el mapa no lo muestre.'}
   if(p.f&&p.f.s>=2){s=Math.max(s,p.f.s);t+=` Caudal del río principal cerca: ${SN[p.f.s].toLowerCase()} hacia el ${fd(p.f.pd)}.`;if(h==='Lejos de ríos y arroyos mapeados')h='Caudal alto en la zona'}
   if(p.rain!=null&&p.rain>=60)t+=` Lluvia de 7 días: ${es(p.rain,0)} mm.`;
   if(p.zl==null){s=0;h='No cargó la altura del terreno';t='Sin la altura del terreno no puedo compararlo con ríos ni arroyos. Revisá la conexión y tocá de nuevo el lugar. '+t}
-  else if(!p.c&&p.cerr&&h==='Lejos de ríos y arroyos mapeados'){h='Sin datos del cauce cercano';if(!t)t='No respondió el servicio de ríos y arroyos (OpenStreetMap). Probá de nuevo en un rato; la capa de agua del mapa sí funciona.'}
-  head(s,h,t.trim()||'No encontré ríos ni arroyos en OpenStreetMap a menos de 2,5 km.');
+  else if(p.hd==null){s=0;h='No se pudo calcular el cauce';t+=' No cargó el relieve de la zona para buscar hacia dónde corre el agua. Probá de nuevo en un rato.'}
+  head(s,h,t.trim());
   if(p.f)fx.push(['Caudal del río principal cerca',p.f.now==null?'—':es(p.f.now,0)+' m³/s']);if(p.rain!=null)fx.push(['Lluvia próximos 7 días',es(p.rain,0)+' mm']);
   $('facts').innerHTML=fx.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');$('lg-facts').hidden=false}
 async function analyze(la,lo){const id=++run,P={la,lo,n:label};last=P;tab('lugar');head(0,label||'Analizando…','Buscando terreno, cauces y pronósticos…');
   $('lg-q').hidden=$('lg-rain').hidden=true;$('facts').innerHTML='';
   try{location.replace('#'+la.toFixed(5)+','+lo.toFixed(5)+','+Math.round(map.getZoom()))}catch{}
   const pE=elevPts(around(la,lo,100,3)).then(z=>{const v=[16,17,18,23,24,25,30,31,32].map(i=>z[i]).filter(x=>x===x);P.z=z[24];if(v.length)P.zl=Math.min(...v)}).catch(()=>{});
-  const pC=osm(`(around:2500,${la},${lo})`,[la-.03,lo-.035,la+.03,lo+.035].map(v=>+v.toFixed(4))).then(async F=>{let b=null;for(const f of F)for(const l of f.L)for(let i=0;i<l.length-(l.length>1?1:0);i++){const d=l.length>1?segDist(la,lo,l[i],l[i+1]):segDist(la,lo,l[i],l[i]);if(!b||d<b.d)b={d,f}}
-    if(!b)return;const pts=[];const k=Math.cos(la/R2D)*111320;for(const l of b.f.L)for(let i=0;i<l.length;i++){const a=l[i],c=l[i+1]||a,n=Math.max(1,Math.ceil(Math.hypot((c[0]-a[0])*111320,(c[1]-a[1])*k)/60));for(let j=0;j<n;j++){const q=[a[0]+(c[0]-a[0])*j/n,a[1]+(c[1]-a[1])*j/n];if(Math.hypot((q[0]-la)*111320,(q[1]-lo)*k)<b.d+800)pts.push(q)}}
-    let hc=null;try{const z=(await elevPts(pts.slice(0,1500))).filter(x=>x===x);if(z.length)hc=Math.min(...z)}catch{}
-    P.c={name:b.f.name,k:b.f.k,d:b.d,hc}}).catch(()=>{P.cerr=1});
+  const pC=osm(`(around:2500,${la},${lo})`,[la-.03,lo-.035,la+.03,lo+.035].map(v=>+v.toFixed(4))).then(F=>{let b=null;for(const f of F)for(const l of f.L)for(let i=0;i<l.length-(l.length>1?1:0);i++){const d=l.length>1?segDist(la,lo,l[i],l[i+1]):segDist(la,lo,l[i],l[i]);if(!b||d<b.d)b={d,f}}
+    if(!b)return;P.c={name:b.f.name,k:b.f.k,d:b.d};if(id===run&&P.done)verdict()}).catch(()=>{});
+  const pD=demAt(la,lo).then(h=>{if(h===h)P.hd=h}).catch(()=>{});
   const pF=glBest(la,lo).catch(()=>[la,lo]).then(g=>flood([g])).then(r=>{P.f=r[0]}).catch(()=>{});
   const pR=rainAt(la,lo).then(r=>{P.rd=r;P.rain=r.precipitation_sum.slice(0,7).reduce((a,b)=>a+(b||0),0)}).catch(()=>{});
   if(!label)J(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=16&accept-language=es`).then(j=>{if(id!==run)return;const a=j.address||{};P.n=[a.road,a.suburb||a.neighbourhood||a.village,a.city||a.town||a.county].filter(Boolean).slice(0,3).join(', ');}).catch(()=>{});
-  /* OpenStreetMap a veces tarda: a los 6 s se sigue con el relieve y, si después responde, se actualiza */
-  const oH=()=>{if(P.c&&!P.c.dem&&P.c.hc!=null&&P.zl!=null)P.c.hand=P.zl-P.c.hc};
-  await pE;const cOk=await Promise.race([pC.then(()=>1),new Promise(r=>setTimeout(r,6000,0))]);if(id!==run)return;oH();
-  if(!cOk)pC.then(()=>{if(id!==run||!P.done)return;oH();verdict()});
-  if(!P.c){try{const hv=await demAt(la,lo);if(id!==run)return;if(hv===hv&&!P.c)P.c={name:'',k:'cauce calculado con el relieve',d:null,hand:hv,dem:1}}catch{}}
+  await pE;await pD;if(id!==run)return;
   P.done=1;verdict();
   await Promise.all([pF,pR]);if(id!==run)return;verdict();
   if(P.f){$('lg-q').hidden=false;$('qh').textContent='Caudal del río principal cerca: '+SN[P.f.s].toLowerCase();qChart($('qch'),P.f,1);
