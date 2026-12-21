@@ -139,31 +139,30 @@ details{margin-top:10px;font-size:14px}summary{cursor:pointer;min-height:32px;fo
       <ul class="rows" id="rios"></ul><p class="note" id="riosn">Cargando pronósticos…</p></div>
   </div>
 
-  <p class="note" style="padding:0 16px 16px">Fuentes: niveles DMH (meteorologia.gov.py) e INA (Argentina); caudal GloFAS © Copernicus vía Open-Meteo; lluvia Open-Meteo; terreno AWS Terrain Tiles; ríos, lagos y búsqueda © OpenStreetMap.</p>
+  <p class="note" style="padding:0 16px 16px">Fuentes: niveles DMH (meteorologia.gov.py, se actualizan solos varias veces por día) e INA (Argentina, Corrientes, a mano); caudal GloFAS © Copernicus vía Open-Meteo; lluvia Open-Meteo; terreno AWS Terrain Tiles; ríos, lagos y búsqueda © OpenStreetMap.</p>
   </div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{
 /* ===== datos oficiales: actualizar cuando la DMH publique ===== */
-const OBS='20 dic 2026';
 const ST=[
- {n:'Bahía Negra',r:'Río Paraguay',la:-20.23,lo:-58.17,v:4.40,d:'20 dic',x:'Récord: 6,95 m (1982)'},
- {n:'Fuerte Olimpo',r:'Río Paraguay',la:-21.04,lo:-57.87,v:6.72,d:'20 dic',x:'Récord: 9,60 m (1988)'},
- {n:'Vallemí',r:'Río Paraguay',la:-22.15,lo:-57.95,v:7.81,d:'20 dic',x:'Nivel de desastre. Récord: 8,56 m (1982)'},
- {n:'Concepción',r:'Río Paraguay',la:-23.41,lo:-57.44,v:9.04,d:'20 dic',x:'Nivel de desastre: el más alto registrado'},
- {n:'Puerto Antequera',r:'Río Paraguay',la:-24.09,lo:-57.21,v:8.45,d:'20 dic',x:'Nivel de desastre: el más alto registrado'},
- {n:'Puerto Rosario',r:'Río Paraguay',la:-24.45,lo:-57.12,v:8.75,d:'20 dic',x:'Nivel de desastre: el más alto registrado'},
- {n:'Asunción',r:'Río Paraguay',la:-25.275,lo:-57.64,z0:54.04,v:8.26,d:'20 dic',x:'DMH: ~8,90 m para el 27. Récord 9,01 m (1983)'},
- {n:'Villeta',r:'Río Paraguay',la:-25.51,lo:-57.58,v:8.15,d:'20 dic',x:'Nivel de desastre. Récord: 8,94 m (1983)'},
- {n:'Alberdi',r:'Río Paraguay',la:-26.18,lo:-58.15,v:8.83,d:'20 dic',x:'Récord: 10,14 m (1992)'},
- {n:'Pilar',r:'Río Paraguay',la:-26.86,lo:-58.31,v:8.28,d:'20 dic',x:'Nivel de desastre. Récord: 10,05 m (1983)'},
- {n:'Humaitá',r:'Río Paraguay',la:-27.07,lo:-58.51,v:7.55,d:'20 dic'},
- {n:'Ciudad del Este',r:'Río Paraná',la:-25.51,lo:-54.605,v:30.16,d:'17 dic'},
- {n:'Encarnación',r:'Río Paraná',la:-27.335,lo:-55.87,v:9.74,d:'20 dic'},
- {n:'Ayolas',r:'Río Paraná',la:-27.39,lo:-56.90,v:6.49,d:'20 dic'},
- {n:'Corrientes (AR)',r:'Río Paraná',la:-27.46,lo:-58.84,v:7.51,d:'18 dic',x:'INA: sube 7 días más'},
- {n:'Pozo Hondo',r:'Río Pilcomayo',la:-22.37,lo:-62.53,v:3.51,d:'19 dic'},
+ {n:'Bahía Negra',c:'2000086033',r:'Río Paraguay',la:-20.23,lo:-58.17,v:4.40,f:'2026-12-20',x:'Récord: 6,95 m (1982)'},
+ {n:'Fuerte Olimpo',c:'2000086010',r:'Río Paraguay',la:-21.04,lo:-57.87,v:6.72,f:'2026-12-20',x:'Récord: 9,60 m (1988)'},
+ {n:'Vallemí',c:'2000086088',r:'Río Paraguay',la:-22.15,lo:-57.95,v:7.81,f:'2026-12-20',x:'Nivel de desastre. Récord: 8,56 m (1982)'},
+ {n:'Concepción',c:'2000086134',r:'Río Paraguay',la:-23.41,lo:-57.44,v:9.04,f:'2026-12-20',x:'Nivel de desastre: el más alto registrado'},
+ {n:'Puerto Antequera',c:'2000086184',r:'Río Paraguay',la:-24.09,lo:-57.21,v:8.45,f:'2026-12-20',x:'Nivel de desastre: el más alto registrado'},
+ {n:'Puerto Rosario',c:'2000086183',r:'Río Paraguay',la:-24.45,lo:-57.12,v:8.75,f:'2026-12-20',x:'Nivel de desastre: el más alto registrado'},
+ {n:'Asunción',c:'2000086218',r:'Río Paraguay',la:-25.275,lo:-57.64,z0:54.04,v:8.26,f:'2026-12-20',x:'DMH: ~8,90 m para el 27. Récord 9,01 m (1983)'},
+ {n:'Villeta',c:'2000086211',r:'Río Paraguay',la:-25.51,lo:-57.58,v:8.15,f:'2026-12-20',x:'Nivel de desastre. Récord: 8,94 m (1983)'},
+ {n:'Alberdi',c:'2000086254',r:'Río Paraguay',la:-26.18,lo:-58.15,v:8.83,f:'2026-12-20',x:'Récord: 10,14 m (1992)'},
+ {n:'Pilar',c:'2000086255',r:'Río Paraguay',la:-26.86,lo:-58.31,v:8.28,f:'2026-12-20',x:'Nivel de desastre. Récord: 10,05 m (1983)'},
+ {n:'Humaitá',c:'2000086252',r:'Río Paraguay',la:-27.07,lo:-58.51,v:7.55,f:'2026-12-20'},
+ {n:'Ciudad del Este',c:'2000086248',r:'Río Paraná',la:-25.51,lo:-54.605,v:30.16,f:'2026-12-17'},
+ {n:'Encarnación',c:'2000086297',r:'Río Paraná',la:-27.335,lo:-55.87,v:9.74,f:'2026-12-20'},
+ {n:'Ayolas',c:'2000086261',r:'Río Paraná',la:-27.39,lo:-56.90,v:6.49,f:'2026-12-20'},
+ {n:'Corrientes (AR)',r:'Río Paraná',la:-27.46,lo:-58.84,v:7.51,f:'2026-12-18',x:'INA: sube 7 días más'},
+ {n:'Pozo Hondo',c:'2000086067',r:'Río Pilcomayo',la:-22.37,lo:-62.53,v:3.51,f:'2026-12-19'},
  {n:'Bella Vista Norte',r:'Río Apa',la:-22.13,lo:-56.52},
  {n:'Belén',r:'Río Ypané',la:-23.47,lo:-57.26},
  {n:'Arroyos y Esteros',r:'Río Manduvirá',la:-25.06,lo:-57.10},
@@ -176,7 +175,18 @@ const LK=[
  {n:'Lago Acaray',la:-25.46,lo:-54.72,reg:1},
  {n:'Lago de la República (Encarnación)',la:-27.335,lo:-55.86,reg:1}
 ];
-const ASU_LEVELS=[['Hoy 20 dic',8.26],['Para el 27',8.90],['Récord 1983',9.01],['Récord +1',10.01]];
+const dias=f=>Math.round((new Date(TODAY)-new Date(f))/864e5);
+const viejo=s=>s.f&&dias(s.f)>2;
+/* nota de cada regla a partir de los datos de la DMH: cuánto subió y el récord */
+function stNote(s,e){const a=[],h=e.h||[],p=h.find(x=>dias(x[0])-dias(e.f)===7);
+  const cmv=d=>(d=Math.abs(d))>=1?es(d,2)+' m':es(d*100,0)+' cm';
+  if(p)a.push((e.v>=p[1]?'Subió ':'Bajó ')+cmv(e.v-p[1])+' en 7 días');else if(e.dv!=null)a.push((e.dv>=0?'Subió ':'Bajó ')+cmv(e.dv)+' en el día');
+  if(e.max!=null&&e.fmax)a.push(e.v>=e.max-.005?'Es el nivel más alto registrado':'Récord: '+es(e.max,2)+' m ('+e.fmax.slice(0,4)+'), faltan '+es(e.max-e.v,2)+' m');
+  if(s.n==='Asunción'&&TODAY<=FC.f)a.push('La DMH pronostica ~'+es(FC.v,2)+' m para el '+fd(FC.f));
+  return a.join('. ')}
+function asuChips(){const e=ASU.e,mx=e?.max??9.01,yr=(e?.fmax||'1983').slice(0,4),c=[['Último · '+ASU.d,ASU.v]];if(TODAY<=FC.f)c.push(['Para el '+fd(FC.f),FC.v]);c.push(['Récord '+yr,mx],['Récord +1',+(mx+1).toFixed(2)]);return c}
+/* Pronóstico de la DMH para Asunción (boletín hidrológico); deja de mostrarse pasada la fecha */
+const FC={v:8.90,f:'2026-12-27'};
 
 const $=i=>document.getElementById(i),R2D=180/Math.PI;
 const es=(v,d=1)=>(+v).toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -185,6 +195,7 @@ const iso=d=>d.toLocaleDateString('sv');
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const fd=s=>{const[y,m,d]=s.split('-');return +d+' '+MES[m-1]};
 const TODAY=iso(new Date());
+ST.forEach(s=>{if(s.f)s.d=fd(s.f)});
 const km=m=>m<1000?Math.round(m)+' m':es(m/1000,m<1e4?1:0)+' km';
 async function J(url,opt){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 
@@ -223,12 +234,12 @@ map.attributionControl.setPrefix(false);
 const icon=c=>L.divIcon({className:'pin',iconSize:[30,40],iconAnchor:[15,39],html:`<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 39C9 28 2 23 2 14a13 13 0 0 1 26 0c0 9-7 14-13 25z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>`});
 const pin=L.marker([0,0],{icon:icon('#ff6f59'),draggable:true,keyboard:false});
 const stLayer=L.layerGroup().addTo(map);
-function stDots(stat){stLayer.clearLayers();ST.forEach((s,i)=>{const c=['#6b7b84','#6b7b84','#d99a0b','#e4572e','#a1122d'][stat?.[i]||0];L.circleMarker([s.la,s.lo],{radius:6,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).bindTooltip(s.n+(s.v?' · '+es(s.v,2)+' m':'')).on('click',e=>{L.DomEvent.stop(e);goTo(s.la,s.lo,s.n+' ('+s.r+')',13)}).addTo(stLayer)})}
+function stDots(stat){stLayer.clearLayers();ST.forEach((s,i)=>{const c=['#6b7b84','#6b7b84','#d99a0b','#e4572e','#a1122d'][stat?.[i]||0];L.circleMarker([s.la,s.lo],{radius:6,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).bindTooltip(s.n+(s.v?' · '+es(s.v,2)+' m ('+s.d+')':'')).on('click',e=>{L.DomEvent.stop(e);goTo(s.la,s.lo,s.n+' ('+s.r+')',13)}).addTo(stLayer)})}
 stDots();
 
 /* ===== capa de agua ===== */
-let mode='off',asuLv=8.26,cauceX=2,lagoD=1,lake=null,ovRun=0,ovT=0,osmCache=null;
-try{const s=JSON.parse(localStorage.getItem('crec-cfg')||'{}');if(s.asuLv)asuLv=s.asuLv;if(s.cauceX!=null)cauceX=s.cauceX}catch{}
+let mode='off',asuLv=NaN,asuMoved=0,cauceX=2,lagoD=1,lake=null,ovRun=0,ovT=0,osmCache=null;
+try{const s=JSON.parse(localStorage.getItem('crec-cfg')||'{}');if(s.cauceX!=null)cauceX=s.cauceX}catch{}
 const ovC=L.DomUtil.create('canvas','ov');
 map.getPanes().overlayPane.appendChild(ovC);
 map.on('zoomstart',()=>ovC.style.opacity=0);
@@ -249,7 +260,7 @@ const RPS=RP.slice(1).map((_,i)=>i);
 function rpProj(la,lo,segs){let best=1e9,bc=0;const k=Math.cos(la/R2D)*111.32;
   for(const i of segs){const a=RP[i],b=RP[i+1],ax=(a[1]-lo)*k,ay=(a[0]-la)*111.32,dx=(b[1]-a[1])*k,dy=(b[0]-a[0])*111.32,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=t<0?0:t>1?1:t;const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<best){best=d;bc=RPC[i]+t*(RPC[i+1]-RPC[i])}}
   return[bc,best]}
-const ASU=ST.find(s=>s.n==='Asunción'),RG=ST.filter(s=>s.r==='Río Paraguay'&&s.z0).map(s=>({n:s.n,c:rpProj(s.la,s.lo,RPS)[0],w:s.z0+s.v})).sort((a,b)=>a.c-b.c);
+const ASU=ST.find(s=>s.n==='Asunción');asuLv=ASU.v;const RG=ST.filter(s=>s.r==='Río Paraguay'&&s.z0).map(s=>({n:s.n,c:rpProj(s.la,s.lo,RPS)[0],get w(){return s.z0+s.v}})).sort((a,b)=>a.c-b.c);
 function rpWS(c){const d=asuLv-ASU.v;let i=0;while(i<RG.length&&RG[i].c<c)i++;
   if(i>0&&i<RG.length){const a=RG[i-1],b=RG[i];return{w:a.w+(b.w-a.w)*(c-a.c)/(b.c-a.c)+d,ap:Math.min(c-a.c,b.c-c)>15}}
   const g=RG[i?i-1:0],x=c-g.c;if(Math.abs(x)>EXT)return null;return{w:g.w+d-(x>0?DN*x:UP*x),ap:Math.abs(x)>15}}
@@ -330,20 +341,20 @@ async function overlay(){const id=++ovRun,ctx=ovC.getContext('2d');
 
 /* control de la capa */
 const MODES={
- asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:ASU_LEVELS,n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto, hasta 50 km río arriba y río abajo. No incluye defensas ni terraplenes.'},
+ asu:{l:'Río en el puerto de Asunción',min:4,max:12,step:.01,get:()=>asuLv,set:v=>asuLv=v,fmt:v=>es(v,2)+' m',chips:()=>asuChips(),n:'Pinta lo que queda por debajo del río con ese nivel en la regla del puerto, hasta 50 km río arriba y río abajo. No incluye defensas ni terraplenes.'},
  cauce:{l:'Cuánto sube cada río o arroyo',min:0,max:10,step:.5,get:()=>cauceX,set:v=>cauceX=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',1],['Fuerte',3],['Extrema',6]],n:'Cada río o arroyo sube esos metros sobre su propio cauce: no es la regla de Asunción. Pinta lo que queda a esa altura o menos sobre el cauce al que desagua cada lugar. Con el mapa lejos se ven los ríos grandes; al acercarlo, también los arroyos. Sirve para ver zonas bajas, no es un pronóstico del nivel.'},
  lago:{l:'Subida del lago',min:0,max:5,step:.1,get:()=>lagoD,set:v=>lagoD=v,fmt:v=>'+'+es(v)+' m',chips:[['Leve',.5],['Fuerte',1],['Extrema',2]],n:''}};
-function setMode(m){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
-  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;lsub();if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=c.chips.map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
-  if(m==='asu'&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
+function setMode(m,keep){mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);
+  const c=MODES[m];$('ctl').hidden=!c;$('hint').hidden=!!c;lsub();if(!c)$('ctln').textContent='Elegí una capa en el recuadro de abajo del mapa y mové la barra para ver hasta dónde llegaría el agua.';if(c){const r=$('r');r.min=c.min;r.max=c.max;r.step=c.step;r.value=c.get();$('rl').textContent=c.l;$('o').textContent=c.fmt(c.get());$('chips').innerHTML=(typeof c.chips==='function'?c.chips():c.chips).map(([n,v])=>`<button value="${v}"><b>${esc(c.fmt(v))}</b>${esc(n)}</button>`).join('');$('cn').textContent=m==='lago'?(lake?lake.n+'.':''):c.n;$('ctln').textContent=m==='lago'?(lake?lake.n+(lake.reg?'. El nivel lo regula la represa: es solo una simulación.':'. Agua del lago según el satélite: '+es(lake.s,0)+' m sobre el nivel del mar.'):'Elegí un lago en el simulador.'):c.n}
+  if(m==='asu'&&!keep&&map.getZoom()<11)map.setView([-25.29,-57.62],13);
   $('lk').hidden=m!=='lago';
   overlay();if(last)verdict()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m===mode?'off':b.dataset.m)};
 const MN={asu:'Río Paraguay',cauce:'Ríos y arroyos',lago:'Lago'};
-function lsub(){const c=MODES[mode],mini=$('layer').classList.contains('mini'),hoy=mode==='asu'&&Math.abs(asuLv-ASU.v)<.005,tg=$('tag');tg.className=hoy?'hoy':'sim';tg.textContent=hoy?'Nivel de hoy':'Simulación';
-  $('lsub').textContent=!c?'Elegí qué agua simular':mini?MN[mode]+' · '+c.fmt(c.get())+(hoy?' · hoy':' · simulación'):hoy?'Nivel de la DMH del '+ASU.d:mode==='asu'?'Hoy está en '+es(ASU.v,2)+' m':'Mové la barra para subir el agua'}
+function lsub(){const c=MODES[mode],mini=$('layer').classList.contains('mini'),hoy=mode==='asu'&&Math.abs(asuLv-ASU.v)<.005,tg=$('tag');tg.className=hoy?'hoy':'sim';tg.textContent=hoy?'Nivel real':'Simulación';
+  $('lsub').textContent=!c?'Elegí qué agua simular':mini?MN[mode]+' · '+c.fmt(c.get())+(hoy?' · real':' · simulación'):hoy?'Último dato DMH: '+ASU.d:mode==='asu'?'Real: '+es(ASU.v,2)+' m ('+ASU.d+')':'Mové la barra para subir el agua'}
 $('lmin').onclick=()=>{const m=$('layer').classList.toggle('mini');$('lmin').textContent=m?'Abrir':'Minimizar';$('lmin').setAttribute('aria-expanded',!m);lsub()};
-let rt=0;$('r').oninput=()=>{const c=MODES[mode];c.set(+$('r').value);$('o').textContent=c.fmt(c.get());lsub();clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({asuLv,cauceX}))}catch{}};
+let rt=0;$('r').oninput=()=>{const c=MODES[mode];if(mode==='asu')asuMoved=1;c.set(+$('r').value);$('o').textContent=c.fmt(c.get());lsub();clearTimeout(rt);rt=setTimeout(()=>{overlay();if(last)verdict()},120);try{localStorage.setItem('crec-cfg',JSON.stringify({cauceX}))}catch{}};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('r').value=b.value;$('r').oninput()};
 
 /* ===== pronósticos (Open-Meteo) ===== */
@@ -384,9 +395,9 @@ function verdict(){const p=last;if(!p)return;const fx=[];
   const rw=mode==='asu'&&p.zl!=null&&rioAt(p.la,p.lo);
   if(rw){const g=p.zl-rw.w,g0=g+asuLv-ASU.v;fx.push(['Sobre el río Paraguay ('+es(asuLv,2)+' m)',(g<0?'−':'')+es(Math.abs(g),1)+' m']);
     const s2=g<=0?4:g<=2?3:g<=10?2:1;if(s2>=s||g<=10){s=Math.max(s,s2);h=g<=0?'El río llega a este nivel':g<=2?'Puede llegar el río':g<=10?'Zona dudosa frente al río':h}
-    t=(g<=0?`Con ${es(asuLv,2)} m en el puerto, el río queda ${es(-g,1)} m por encima de este terreno.`:`Con ${es(asuLv,2)} m en el puerto, al río le faltan ${es(g,1)} m para llegar acá.`)+(g0>0&&asuLv!==ASU.v?` Desde los ${es(ASU.v,2)} m de hoy faltan ${es(g0,1)} m.`:'')+(rw.ap?' Lejos de Asunción es aproximado.':'')+' '+t}
+    t=(g<=0?`Con ${es(asuLv,2)} m en el puerto, el río queda ${es(-g,1)} m por encima de este terreno.`:`Con ${es(asuLv,2)} m en el puerto, al río le faltan ${es(g,1)} m para llegar acá.`)+(g0>0&&asuLv!==ASU.v?` Desde los ${es(ASU.v,2)} m del ${ASU.d} faltan ${es(g0,1)} m.`:'')+(rw.ap?' Lejos de Asunción es aproximado.':'')+' '+t}
   const ns=ST.filter(x=>x.v!=null).map(x=>[x,dkm([p.la,p.lo],[x.la,x.lo])]).sort((a,b)=>a[1]-b[1])[0];
-  if(ns&&ns[1]<25){const[g]=ns,src=g.n.includes('(AR)')?'INA':'DMH';fx.unshift(['Regla de '+g.n+' (dato real)',es(g.v,2)+' m, '+g.d]);t=`Dato real: la regla de ${g.n} (${g.r.replace(/^R/,'r')}) marca ${es(g.v,2)} m (${src}, ${g.d})${g.x?'. '+g.x:''}. `+t}
+  if(ns&&ns[1]<25){const[g]=ns,src=g.n.includes('(AR)')?'INA':'DMH';fx.unshift(['Regla de '+g.n+(viejo(g)?' (dato viejo)':' (dato real)'),es(g.v,2)+' m, '+g.d]);t=(viejo(g)?`Último dato, viejo: la regla de ${g.n}`:`Dato real: la regla de ${g.n}`)+` (${g.r.replace(/^R/,'r')}) marca ${es(g.v,2)} m (${src}, ${g.d})${g.x?'. '+g.x:''}. `+t}
   if(p.f&&p.f.s>=2){s=Math.max(s,p.f.s);t+=` Caudal de la zona: ${SN[p.f.s].toLowerCase()} hacia el ${fd(p.f.pd)}.`}
   if(p.rain!=null&&p.rain>=60)t+=` Lluvia de 7 días: ${es(p.rain,0)} mm.`;
   if(!p.c&&p.cerr&&h==='Lejos de ríos y arroyos mapeados'){h='Sin datos del cauce cercano';if(!t)t='No respondió el servicio de ríos y arroyos (OpenStreetMap). Probá de nuevo en un rato; la capa de agua del mapa sí funciona.'}
@@ -454,8 +465,8 @@ function tab(n){for(const k of['lugar','rios']){$('pg-'+k).hidden=k!==n;$('tb-'+
 for(const k of['lugar','rios'])$('tb-'+k).onclick=()=>tab(k);
 
 /* ===== ríos ===== */
-let RF=null;$('obsd').textContent=OBS;
-function riosList(){$('rios').innerHTML=ST.map((s,i)=>{const f=RF?.[i];return`<li><button data-i="${i}"><span><b>${esc(s.n)} <span class="badge b${f?f.s||1:1}"${f?'':' hidden'}>${f?SN[f.s]:''}</span></b><small>${esc(s.r)}${s.v?` · <b style="display:inline">${es(s.v,2)} m</b> (${esc(s.d)})`:' · sin dato de nivel cargado'}</small>${s.x?`<small>${esc(s.x)}</small>`:''}${f?`<small>Caudal ${f.ch7>=0?'+':'−'}${es(Math.abs(f.ch7*100),0)} % en 7 días · pico ${fd(f.pd)}</small>`:''}</span><svg data-s="${i}"></svg></button></li>`}).join('');
+let RF=null;$('obsd').textContent='DMH, '+ASU.d;
+function riosList(){$('rios').innerHTML=ST.map((s,i)=>{const f=RF?.[i];return`<li><button data-i="${i}"><span><b>${esc(s.n)} <span class="badge b${f?f.s||1:1}"${f?'':' hidden'}>${f?SN[f.s]:''}</span></b><small>${esc(s.r)}${s.v?` · <b style="display:inline">${es(s.v,2)} m</b> (${esc(s.d)}${viejo(s)?', dato viejo':''})`:' · sin dato de nivel cargado'}</small>${s.x?`<small>${esc(s.x)}</small>`:''}${f?`<small>Caudal ${f.ch7>=0?'+':'−'}${es(Math.abs(f.ch7*100),0)} % en 7 días · pico ${fd(f.pd)}</small>`:''}</span><svg data-s="${i}"></svg></button></li>`}).join('');
   if(RF)ST.forEach((s,i)=>qChart(document.querySelector(`svg[data-s="${i}"]`),RF[i],0))}
 $('rios').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=ST[+b.dataset.i];goTo(s.la,s.lo,s.n+' ('+s.r+')',13)};
 let rload=null;function rios(){riosList();if(rload)return;rload=flood(ST.map(s=>[s.la,s.lo])).then(r=>{RF=r;riosList();stDots(r.map(f=>f.s));const up=r.filter(f=>f.s>=3).length;$('riosn').textContent=`${up} de ${ST.length} puntos con caudal muy alto o récord en los próximos 45 días. Caudal: modelo GloFAS, no es el nivel de la regla.`}).catch(()=>{rload=null;$('riosn').textContent='No respondió el servicio de caudales. Tocá la pestaña de nuevo en un rato.'})}
@@ -470,4 +481,10 @@ const hs=location.hash.slice(1).split(',').map(Number);
 if(hs.length>=2&&hs.every(v=>v===v)&&coords(hs[0]+','+hs[1]))goTo(hs[0],hs[1],'',hs[2]||15);
 /* al abrir: río Paraguay en Asunción; con un link a un lugar fuera de Asunción, ríos y arroyos */
 setMode(hs.length>=2&&hs.every(v=>v===v)&&!rioAt(hs[0],hs[1])?'cauce':'asu');
+/* niveles DMH: niveles.json lo actualiza GitHub Actions (scripts/niveles_dmh.py). Si no carga, quedan los de arriba. */
+(async()=>{for(const u of['https://raw.githubusercontent.com/gustavobogado/crecidas-paraguay/main/niveles.json','niveles.json']){
+  let j;try{j=await J(u+'?t='+Math.floor(Date.now()/3e5),{cache:'no-store'})}catch{continue}
+  const E=j.estaciones||{};let n=0;for(const s of ST){const e=s.c&&E[s.c];if(!e||e.v==null||!e.f)continue;s.v=e.v;s.f=e.f;s.d=fd(e.f);s.e=e;s.x=stNote(s,e);n++}
+  if(!n)continue;if(!asuMoved)asuLv=ASU.v;$('obsd').textContent='DMH, '+ASU.d+(viejo(ASU)?', dato viejo':'');
+  riosList();stDots(RF?.map(f=>f.s));if(mode!=='off')setMode(mode,1);else if(last)verdict();return}})();
 }</script></body></html>

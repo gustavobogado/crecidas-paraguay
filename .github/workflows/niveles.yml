@@ -1,0 +1,37 @@
+name: Niveles DMH
+
+# Baja los niveles de los ríos de la DMH y actualiza niveles.json.
+# Horario en UTC: 11:23, 15:23 y 21:23 (08:23, 12:23 y 18:23 en Paraguay).
+on:
+  schedule:
+    - cron: '23 11,15,21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: niveles
+  cancel-in-progress: false
+
+jobs:
+  niveles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar niveles de la DMH
+        run: python3 scripts/niveles_dmh.py niveles.json
+      - name: Guardar si cambiaron
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- niveles.json; then echo "Sin cambios"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add niveles.json
+          git commit -m "Niveles DMH $(date -u +%Y-%m-%d)"
+          git pull --rebase --autostash
+          git push
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null || echo "No se pudo pedir el rebuild de Pages (la página igual lee el archivo desde GitHub)"
