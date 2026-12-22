@@ -238,7 +238,7 @@ const icon=c=>L.divIcon({className:'pin',iconSize:[30,40],iconAnchor:[15,39],htm
 const pin=L.marker([0,0],{icon:icon('#ff6f59'),draggable:true,keyboard:false});
 const stLayer=L.layerGroup().addTo(map);
 const RS=s=>!s.e||s.e.max==null||s.v==null?0:s.v>=s.e.max-.005?4:s.e.max-s.v<=1?3:0,RSN={3:'A menos de 1 m del récord',4:'Récord'};
-function stDots(){stLayer.clearLayers();ST.forEach((s,i)=>{const c=['#6b7b84','#6b7b84','#d99a0b','#e4572e','#a1122d'][RS(s)];L.circleMarker([s.la,s.lo],{radius:6,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).bindTooltip(s.n+(s.v?' · '+es(s.v,2)+' m ('+s.d+')':'')).on('click',e=>{L.DomEvent.stop(e);goTo(s.la,s.lo,s.n+' ('+s.r+')',13)}).addTo(stLayer)})}
+function stDots(){stLayer.clearLayers();ST.forEach((s,i)=>{const c=['#6b7b84','#6b7b84','#d99a0b','#e4572e','#a1122d'][RS(s)];L.circleMarker([s.la,s.lo],{radius:6,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).bindTooltip(s.n+(s.v?' · '+es(s.v,2)+' m ('+s.d+')':'')).on('click',e=>{L.DomEvent.stop(e);goSt(s)}).addTo(stLayer)})}
 stDots();
 
 /* ===== capa de agua ===== */
@@ -472,7 +472,9 @@ for(const k of['lugar','rios'])$('tb-'+k).onclick=()=>tab(k);
 let RF=null;$('obsd').textContent='DMH, '+ASU.d;
 function riosList(){$('rios').innerHTML=ST.map((s,i)=>{const f=RF?.[i],rs=RS(s);return`<li><button data-i="${i}"><span><b>${esc(s.n)} <span class="badge b${rs}"${rs?'':' hidden'}>${rs?RSN[rs]:''}</span></b><small>${esc(s.r)}${s.v?` · <b style="display:inline">${es(s.v,2)} m</b> (${esc(s.d)}${viejo(s)?', dato viejo':''})`:' · sin dato de nivel cargado'}</small>${s.x?`<small>${esc(s.x)}</small>`:''}${f?`<small>Caudal (modelo): ${SN[f.s].toLowerCase()}${f.ch7!=null?`, ${f.ch7>=0?'+':'−'}${es(Math.abs(f.ch7*100),0)} % en 7 días`:''} · pico ${fd(f.pd)}</small>`:''}</span><svg data-s="${i}"></svg></button></li>`}).join('');
   if(RF)ST.forEach((s,i)=>qChart(document.querySelector(`svg[data-s="${i}"]`),RF[i],0))}
-$('rios').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=ST[+b.dataset.i];goTo(s.la,s.lo,s.n+' ('+s.r+')',13)};
+/* regla: si el nivel real del río Paraguay llega hasta ahí, esa capa; si no, Ríos y arroyos */
+function goSt(s){const m=rioAt(s.la,s.lo)?'asu':'cauce';if(mode!==m)setMode(m,1);goTo(s.la,s.lo,s.n+' ('+s.r+')',13)}
+$('rios').onclick=e=>{const b=e.target.closest('button');if(!b)return;goSt(ST[+b.dataset.i])};
 let rload=null;function rios(){riosList();if(rload)return;rload=flood(ST.map(s=>s.g||[s.la,s.lo])).then(r=>{RF=r;riosList();stDots(r.map(f=>f.s));const up=ST.filter(s=>RS(s)).length;$('riosn').textContent=`${up} reglas en récord o a menos de 1 m del récord (DMH). El caudal es un modelo (GloFAS) y puede no coincidir con la regla: manda la regla.`}).catch(()=>{rload=null;$('riosn').textContent='No respondió el servicio de caudales. Tocá la pestaña de nuevo en un rato.'})}
 
 /* ===== lagos ===== */

@@ -16,11 +16,11 @@ SERIE = ['2000086033', '2000086010', '2000086088', '2000086134', '2000086184', '
          '2000086297', '2000086261', '2000086067']
 
 
-def get(url, intentos=3):
+def get(url, intentos=3, espera=40):
     for i in range(intentos):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'crecidas-paraguay (GitHub Actions)'})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=espera) as r:
                 return r.read().decode('utf-8', 'replace')
         except Exception as e:  # noqa: BLE001
             if i == intentos - 1:
@@ -63,7 +63,7 @@ def tabla():
 
 
 def serie(cod):
-    s = get(BASE + 'vermas_convencional.php?code=' + cod)
+    s = get(BASE + 'vermas_convencional.php?code=' + cod, intentos=1, espera=20)
     t = txt(re.sub(r'<script.*?</script>|<style.*?</style>', '', s, flags=re.S))
     return [[fecha(f), float(v)] for f, v in re.findall(r'(\d\d-\d\d-\d{4}) (-?\d+(?:\.\d+)?)\s?m\b', t)][:15]
 
@@ -73,16 +73,25 @@ def main():
     est = tabla()
     if len(est) < 15 or '2000086218' not in est or est['2000086218']['v'] is None:
         sys.exit(f'Formato inesperado de la DMH: {len(est)} estaciones')
-    for cod in SERIE:
-        if cod in est:
-            try:
-                est[cod]['h'] = serie(cod)
-            except Exception as e:  # noqa: BLE001
-                print('sin serie', cod, e, file=sys.stderr)
     try:
         prev = json.load(open(dest, encoding='utf-8'))
     except Exception:  # noqa: BLE001
         prev = {}
+    # las series son un extra: con poco tiempo total, y si no llegan se deja la anterior
+    fin = time.time() + 240
+    for cod in SERIE:
+        if cod not in est:
+            continue
+        h = None
+        if time.time() < fin:
+            try:
+                h = serie(cod)
+            except Exception as e:  # noqa: BLE001
+                print('sin serie', cod, e, file=sys.stderr)
+        if not h:
+            h = prev.get('estaciones', {}).get(cod, {}).get('h')
+        if h:
+            est[cod]['h'] = h
     if prev.get('estaciones') == est:
         print('Sin cambios en los niveles')
         return
