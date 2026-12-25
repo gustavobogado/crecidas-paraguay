@@ -185,11 +185,11 @@ function stNote(s,e){const a=[],h=e.h||[],p=h.find(x=>dias(x[0])-dias(e.f)===7);
   const cmv=d=>(d=Math.abs(d))>=1?es(d,2)+' m':es(d*100,0)+' cm';
   if(p)a.push((e.v>=p[1]?'Subió ':'Bajó ')+cmv(e.v-p[1])+' en 7 días');else if(e.dv!=null)a.push((e.dv>=0?'Subió ':'Bajó ')+cmv(e.dv)+' en el día');
   if(e.max!=null&&e.fmax)a.push(e.v>=e.max-.005?'Es el nivel más alto registrado':'Récord: '+es(e.max,2)+' m ('+e.fmax.slice(0,4)+'), faltan '+es(e.max-e.v,2)+' m');
-  if(s.n==='Asunción'&&TODAY<=FC.f)a.push('La DMH pronostica ~'+es(FC.v,2)+' m para el '+fd(FC.f));
+  const k=FC.p[s.n];if(k&&TODAY<=FC.h)a.push(`La DMH prevé un pico de ~${es(k[1],1)} m (entre ${es(k[0],1)} y ${es(k[2],1)} m) entre el ${fd(FC.d)} y el ${fd(FC.h)} (pronóstico del ${fd(FC.e)})`);
   return a.join('. ')}
-function asuChips(){const e=ASU.e,mx=e?.max??9.01,yr=(e?.fmax||'1983').slice(0,4),c=[['Real '+ASU.d,ASU.v]];if(TODAY<=FC.f)c.push(['Para el '+fd(FC.f),FC.v]);c.push(['Récord '+yr,mx],['Récord +1',+(mx+1).toFixed(2)]);return c}
-/* Pronóstico de la DMH para Asunción (boletín hidrológico); deja de mostrarse pasada la fecha */
-const FC={v:8.90,f:'2026-12-27'};
+function asuChips(){const e=ASU.e,mx=e?.max??9.01,yr=(e?.fmax||'1983').slice(0,4),c=[['Real '+ASU.d,ASU.v],['Récord '+yr,mx],['Récord +1',+(mx+1).toFixed(2)]],k=FC.p['Asunción'];if(k&&TODAY<=FC.h)c.push(['Pico previsto DMH',k[1]]);return c.sort((a,b)=>a[1]-b[1])}
+/* Picos previstos por la DMH (Mesa técnica hidrometeorológica, pronos_ofi.pdf): [bajo, más probable, alto]; deja de mostrarse pasada la fecha h */
+const FC={e:'2026-12-23',d:'2026-12-26',h:'2027-01-05',p:{'Concepción':[9.7,9.8,10],'Puerto Rosario':[9.4,9.7,9.9],'Asunción':[9.2,9.5,9.6],'Villeta':[9,9.2,9.4],'Alberdi':[10.5,10.6,11],'Pilar':[9.3,9.7,10]}};
 
 const $=i=>document.getElementById(i),R2D=180/Math.PI;
 const es=(v,d=1)=>(+v).toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d});
